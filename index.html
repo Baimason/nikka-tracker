@@ -1139,6 +1139,31 @@
   .tl-sbtn{font:inherit;font-size:13px;padding:6px 10px;border-radius:4px;border:1.4px solid var(--ink);background:var(--ink);color:var(--card);cursor:pointer}
   .tl-sbtn.ghost{background:transparent;color:var(--ink)}
   .tl-story-ta{width:100%;box-sizing:border-box;min-height:84px;font:inherit;font-size:16px;padding:8px;border:1.4px solid var(--ink-faint);border-radius:4px;background:var(--paper);color:var(--ink);resize:vertical}
+  .kr{margin:14px auto 0;padding:10px 12px;background:var(--card);border-radius:6px;border:1px solid var(--line);text-align:left;max-width:480px;width:100%;box-sizing:border-box}
+  .kr-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .kr-lbl,.kr-sp-lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .kr-tag{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--green)}
+  .kr-c .kr-tag{color:var(--gold)} .kr-m .kr-tag{color:var(--shu)}
+  .kr-hint{font-size:12.5px;color:var(--ink-soft);margin:3px 0 4px;line-height:1.35}
+  .kr-row{padding:7px 0;border-top:1px dashed var(--line)}
+  .kr-rh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+  .kr-r{font-size:20px;font-weight:600;color:var(--ink)}
+  .kr-role{font-size:12px;color:var(--ink-soft)}
+  .kr-exs{display:flex;flex-wrap:wrap;gap:6px}
+  .kr-ex{display:inline-flex;align-items:baseline;gap:6px;background:none;border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .kr-exw{font-size:18px} .kr-exm{font-size:12.5px;color:var(--ink-soft)}
+  .kr-here{font-size:11px;font-weight:700;color:var(--shu)}
+  .kr-also{font-size:13px;color:var(--ink-soft);padding-top:7px;border-top:1px dashed var(--line)}
+  .kr-also b{color:var(--ink);font-weight:600} .kr-also [data-kr-say]{cursor:pointer}
+  .kr-note{font-size:13px;line-height:1.4;color:var(--ink);padding-top:7px;margin-top:2px;border-top:1px dashed var(--line)}
+  .kr-sp{padding-top:7px;margin-top:2px;border-top:1px dashed var(--line)} .kr-sp-lbl{margin-bottom:5px}
+  .kr-sp-why{font-size:12px;color:var(--ink-soft);margin-top:5px}
+  .kr-mini{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.5}
+  .kr-mini b{color:var(--ink);font-weight:600} .kr-mini small{font-size:11px}
+  .kr-mini-here{white-space:nowrap} .kr-mini-here b{color:var(--shu)}
+  .kr-spword{font-size:13.5px;line-height:1.45;color:var(--ink);padding:8px 10px;margin-bottom:10px;border:1px solid var(--shu);border-radius:6px;text-align:left}
+  .kr-spword .kr-tag{color:var(--shu);margin-right:4px}
+  .kj-sec .kr{margin-top:0}
   .tl-nudge{margin-top:8px;font-size:13px;color:var(--shu)}
   .tl-ex{margin:12px auto 0;font-size:14px;color:var(--ink-soft);text-align:center;max-width:480px}
   @media (prefers-reduced-motion:reduce){ .tl-fused{animation:none} .tl-slot,.tl-chip{transition:none} }
@@ -8532,7 +8557,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     return '<div class="rq-sub"><span class="rq-sub-eq mincho">'+g+' =</span>'+ch.map(function(c){
         var n=compName(c); return '<span class="rq-sub-p"><span class="mincho">'+c+'</span>'+tlEsc(n)+compStateTag(c)+'</span>'; }).join('<span class="rq-sub-plus">+</span>')+
       ch.map(function(c){ return compSubHTML(c,depth+1,p2); }).join('')+'</div>'; }
-  function tallerBlockHTML(o){ var es=getLang()==='es', st=tallerStory(o);
+  function tallerBlockHTML(o,jp){ var es=getLang()==='es', st=tallerStory(o);
     var lbl=st.own?(es?'Tu historia':'Your story'):(o.kind==='E'?(es?'Así se dibujaba':'How it was drawn'):(es?'Truco de memoria':'Memory trick'));
     var h='<div class="rq-part-kanji"><span class="rq-part-head mincho">'+o.g+'</span><div class="rq-part-rows">';
     var rows=o.parts.length?o.parts:[];
@@ -8540,10 +8565,11 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
       h+='<div class="rq-part-row"><span class="rq-part-comp mincho">'+p+'</span><span class="rq-part-cn">'+tlEsc(po?(es?po.es:po.en):'')+compStateTag(p)+'</span></div>'+compSubHTML(p,1,(function(x){x[o.g]=1;return x;})({})); });
     if(!rows.length) h+='<div class="rq-part-row"><span class="rq-part-cn">'+tlEsc(es?o.es:o.en)+'</span><span class="rq-part-role">'+(es?'pieza base, no se arma con otras':'base part, not built from others')+'</span></div>';
     h+='<div class="rq-part-story'+(st.own?' own':'')+'"><span class="rq-part-slbl">'+lbl+'</span>'+tlEsc(st.txt)+'</div>';
+    if(!o.piece) h+=kanjiReadMini(o.g,jp);
     return h+'</div></div>'; }
-  function kanjiBlockHTML(ch){
+  function kanjiBlockHTML(ch,jp){
     var tlo=(typeof TALLER!=='undefined'&&TALLER)?TALLER.by[ch]:null;
-    if(tlo) return tallerBlockHTML(tlo);
+    if(tlo) return tallerBlockHTML(tlo,jp);
     var parts=KANJI_PARTS[ch];
     if(!parts){
       /* null = no se descompone más. Se muestra igual, nunca se omite en silencio:
@@ -8574,10 +8600,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     var blocks=[];
     for(var i=0;i<kf.length;i++){
       var ch=kf.charAt(i); if(!(ch.charCodeAt(0)>=0x4E00&&ch.charCodeAt(0)<=0x9FFF)) continue;
-      blocks.push(kanjiBlockHTML(ch));
+      blocks.push(kanjiBlockHTML(ch,jp));
     }
     if(!blocks.length) return '';
-    return '<div class="rq-parts"><div class="rq-parts-label">Componentes</div>'+blocks.join('')+'</div>';
+    return '<div class="rq-parts">'+krSpecialHTML(kf,jp)+'<div class="rq-parts-label">Componentes</div>'+blocks.join('')+'</div>';
   }
   /* ================= CHULETA DE KANJI =================
      Datos: KANJI_DB (generado por build_kanji_db.py: KANJIDIC + lista JLPT de Waller + glosas ES).
@@ -8700,6 +8726,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     var h='<div class="kj-det"><div class="kj-big mincho">'+ch+'</div><div class="kj-main">'+main+'</div>';
     if(alt&&alt!==main)h+='<div class="kj-alt">'+alt+'</div>';
     h+='<div class="kj-badges"><span class="gbadge dict">'+kjLevelLabel(d[1],es)+'</span><span class="gbadge dict">'+d[0]+(es?' trazos':' strokes')+'</span><span class="gbadge '+(st==='mastered'?'comfy':'dict')+'">'+stl+'</span></div></div>';
+    if(KANJI_READ[ch]) h+='<div class="kj-sec">'+kanjiReadHTML(ch)+'</div>';
     h+='<div class="kj-read">';
     if(d[3])h+='<div><b class="mincho">音</b>'+d[3].split(',').join('、')+' <span class="grow-mode">'+(es?'lectura china (on)':'Chinese reading (on)')+'</span></div>';
     if(d[4])h+='<div><b class="mincho">訓</b>'+d[4].split(',').join('、')+' <span class="grow-mode">'+(es?'lectura japonesa (kun)':'Japanese reading (kun)')+'</span></div>';
@@ -10947,6 +10974,194 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     }
     return h+'</div>'; }
 
+  /* ================= LECTURAS DE LOS KANJI DEL TALLER =================
+     Cómo se lee cada kanji N5, pensado para leer palabras nuevas:
+       'a' = una lectura principal (si aparece en una palabra nueva, apostar por esa)
+       'c' = depende de cómo aparece (solo o con hiragana: japonesa; junto a otros kanji: china)
+       'm' = varias lecturas frecuentes (se aprende palabra por palabra)
+     Cada lectura: [kana, rol, ejemplos, secundaria]. Ejemplo = "forma=kana" si está en el
+     vocabulario de la app, o "forma=kana=es=en" si no. El rol nombra cuándo se usa.
+     Las palabras especiales (KANJI_SPECIAL) se leen enteras y no salen de sus kanji. */
+  var KR_ROLE={
+    s:['Sola o con hiragana','Alone or with hiragana'],
+    c:['Junto a otros kanji','With other kanji'],
+    n:['Contando cosas con つ','Counting things with つ'],
+    h:['Horas','Hours'],
+    mi:['Minutos','Minutes'],
+    w:['Días de la semana','Days of the week'],
+    mo:['Meses','Months'],
+    d:['Fechas y cantidad de días','Dates and day counts'],
+    p:['Nacionalidad','Nationality'],
+    k:['Contando personas','Counting people'],
+    v:['En verbos','In verbs'],
+    x:['','']
+  };
+  var KANJI_READ={
+    '一':['c',[['いち','c','一時=いちじ,一時間=いちじかん'],['ひと','n','一つ=ひとつ']],'A veces se acorta a いっ y cambia el sonido que sigue: 一杯 いっぱい, 一分 いっぷん.','Sometimes it shortens to いっ and the next sound changes: 一杯 いっぱい, 一分 いっぷん.'],
+    '二':['c',[['に','c','二時間=にじかん,十二時=じゅうにじ'],['ふた','n','二つ=ふたつ']]],
+    '三':['c',[['さん','c','三時=さんじ,三十分=さんじゅっぷん'],['みっ','n','三つ=みっつ']]],
+    '四':['m',[['よん','x','四=よん'],['よ','x','四時=よじ,四人=よにん=cuatro personas=four people'],['し','mo','四月=しがつ=abril=April'],['よっ','n','四つ=よっつ']],'し suena igual que "muerte" (死), por eso casi siempre se usa よん. Cuál va en cada palabra se aprende de memoria.','し sounds like "death" (死), so よん is used almost always. Which one goes in each word is learned by heart.'],
+    '五':['c',[['ご','c','五時=ごじ,五分=ごふん'],['いつ','n','五つ=いつつ']]],
+    '六':['c',[['ろく','c','六時=ろくじ'],['むっ','n','六つ=むっつ=seis cosas=six things']],'A veces se acorta a ろっ y cambia el sonido que sigue: 六百 ろっぴゃく, 六分 ろっぷん.','Sometimes it shortens to ろっ and the next sound changes: 六百 ろっぴゃく, 六分 ろっぷん.'],
+    '七':['c',[['なな','x','七=なな,七つ=ななつ=siete cosas=seven things'],['しち','h','七時=しちじ,七月=しちがつ=julio=July']],'Solo, 七 se dice なな o しち; en horas y meses, しち.','Alone, 七 is なな or しち; in hours and months, しち.'],
+    '八':['c',[['はち','c','八時=はちじ'],['やっ','n','八つ=やっつ=ocho cosas=eight things']],'A veces se acorta a はっ y cambia el sonido que sigue: 八百 はっぴゃく, 八分 はっぷん.','Sometimes it shortens to はっ and the next sound changes: 八百 はっぴゃく, 八分 はっぷん.'],
+    '九':['m',[['きゅう','x','九=きゅう,九十=きゅうじゅう=noventa=ninety'],['く','h','九時=くじ,九月=くがつ=setiembre=September'],['ここの','n','九つ=ここのつ=nueve cosas=nine things']],'En horas y meses es く; en lo demás, きゅう.','In hours and months it is く; elsewhere, きゅう.'],
+    '十':['a',[['じゅう','','十時=じゅうじ,十一時=じゅういちじ'],['とお','x','十=とお=diez cosas=ten things',1]],'A veces se acorta a じゅっ (o じっ): 十分 じゅっぷん.','Sometimes it shortens to じゅっ (or じっ): 十分 じゅっぷん.'],
+    '百':['a',[['ひゃく','','百=ひゃく,三百=さんびゃく=trescientos=three hundred']],'Después de さん suena びゃく y después de ろっ o はっ, ぴゃく: 六百 ろっぴゃく.','After さん it sounds びゃく and after ろっ or はっ, ぴゃく: 六百 ろっぴゃく.'],
+    '千':['a',[['せん','','千=せん,三千=さんぜん=tres mil=three thousand']],'Después de さん suena ぜん.','After さん it sounds ぜん.'],
+    '万':['a',[['まん','','万=まん,一万円=いちまんえん=diez mil yenes=ten thousand yen'],['ばん','c','万歳=ばんざい=¡hurra!=hooray',1]]],
+    '円':['a',[['えん','','円=えん,百円=ひゃくえん=cien yenes=a hundred yen']]],
+    '半':['a',[['はん','','半=はん,半分=はんぶん']],'Media hora se dice con 半: 三時半 さんじはん.','Half past is said with 半: 三時半 さんじはん.'],
+    '日':['m',[['ひ','s','日=ひ'],['び','w','月曜日=げつようび,火曜日=かようび'],['にち','c','毎日=まいにち'],['か','d','三日=みっか=día 3 / tres días=the 3rd / three days']],'De los más irregulares: en fechas usa か (三日 みっか, 十日 とおか) y tiene muchas palabras especiales.','One of the most irregular: dates use か (三日 みっか, 十日 とおか) and it has many special words.'],
+    '月':['m',[['つき','s','月=つき'],['がつ','mo','一月=いちがつ=enero=January,何月=なんがつ=¿qué mes?=what month?'],['げつ','c','月曜日=げつようび,今月=こんげつ=este mes=this month']],'Los meses del año usan がつ; casi todo lo demás, げつ.','Months of the year use がつ; almost everything else, げつ.'],
+    '火':['c',[['ひ','s','火=ひ=fuego=fire'],['か','c','火曜日=かようび']],'Después de otro kanji puede sonar び: 花火 はなび.','After another kanji it can sound び: 花火 はなび.'],
+    '水':['c',[['みず','s','水=みず'],['すい','c','水曜日=すいようび']]],
+    '木':['c',[['き','s','木=き'],['もく','c','木曜日=もくようび']]],
+    '金':['c',[['かね','s','お金=おかね,金=かね'],['きん','c','金曜日=きんようび']]],
+    '土':['c',[['つち','s','土=つち=tierra=soil'],['ど','c','土曜日=どようび']]],
+    '年':['c',[['とし','s','年=とし'],['ねん','c','来年=らいねん=el año que viene=next year,一年=いちねん=un año=one year']]],
+    '時':['c',[['とき','s','時=とき'],['じ','c','時間=じかん,何時=なんじ']]],
+    '分':['m',[['ふん','mi','五分=ごふん,十分=じゅっぷん'],['ぶん','c','半分=はんぶん,自分=じぶん=uno mismo=oneself'],['わ','v','分かる=わかる']],'En minutos suena ふん o ぷん según el número: 五分 ごふん, 十分 じゅっぷん, 三分 さんぷん.','For minutes it sounds ふん or ぷん depending on the number: 五分 ごふん, 十分 じゅっぷん, 三分 さんぷん.'],
+    '週':['a',[['しゅう','','先週=せんしゅう,来週=らいしゅう,毎週=まいしゅう']]],
+    '毎':['a',[['まい','','毎日=まいにち,毎週=まいしゅう']]],
+    '今':['c',[['いま','s','今=いま'],['こん','c','今週=こんしゅう,今晩=こんばん=esta noche=tonight']]],
+    '午':['a',[['ご','','午後=ごご,午前=ごぜん=de mañana (a. m.)=a.m.']]],
+    '前':['c',[['まえ','s','前=まえ,名前=なまえ'],['ぜん','c','午前=ごぜん=de mañana (a. m.)=a.m.']]],
+    '後':['m',[['あと','s','後で=あとで=después=later'],['うし','s','後ろ=うしろ'],['ご','c','午後=ごご']],'後で あとで (después) y 後ろ うしろ (atrás) se escriben casi igual: fijate en el hiragana.','後で あとで (later) and 後ろ うしろ (behind) look almost the same: check the hiragana.'],
+    '先':['a',[['せん','','先生=せんせい,先週=せんしゅう'],['さき','s','先=さき=adelante / antes=ahead / before',1]]],
+    '間':['c',[['あいだ','s','間=あいだ'],['かん','c','時間=じかん,一時間=いちじかん']]],
+    '人':['m',[['ひと','s','人=ひと'],['じん','p','外国人=がいこくじん,日本人=にほんじん=japonés (persona)=Japanese person'],['にん','k','何人=なんにん,三人=さんにん=tres personas=three people']],'Hay regla: じん para de dónde es alguien (日本人), にん para contar gente (三人). Ojo: 一人 ひとり y 二人 ふたり son especiales.','There is a rule: じん for where someone is from (日本人), にん for counting people (三人). Careful: 一人 ひとり and 二人 ふたり are special.'],
+    '男':['a',[['おとこ','','男=おとこ,男の子=おとこのこ=niño=boy'],['だん','c','男性=だんせい=hombre (formal)=male',1]]],
+    '女':['a',[['おんな','','女=おんな,女の子=おんなのこ=niña=girl'],['じょ','c','彼女=かのじょ',1]]],
+    '子':['c',[['こ','s','子供=こども,女の子=おんなのこ=niña=girl'],['し','c','帽子=ぼうし,お菓子=おかし']],'Como terminación de objetos suele ser し (帽子). Ojo con 椅子, que se lee いす.','As an ending on objects it is usually し (帽子). Watch 椅子, read いす.'],
+    '母':['a',[['はは','','母=はは'],['ぼ','c','祖母=そぼ',1]],'Para la mamá de otro (o al hablarle a la tuya) se usa お母さん おかあさん, que es especial.','For someone else\'s mother (or speaking to yours) you use お母さん おかあさん, which is special.'],
+    '父':['a',[['ちち','','父=ちち'],['ふ','c','祖父=そふ=abuelo=grandfather',1]],'Para el papá de otro se usa お父さん おとうさん, que es especial.','For someone else\'s father you use お父さん おとうさん, which is special.'],
+    '友':['a',[['とも','','友達=ともだち'],['ゆう','c','友人=ゆうじん=amigo (formal)=friend (formal)',1]]],
+    '名':['c',[['な','s','名前=なまえ'],['めい','c','有名=ゆうめい']]],
+    '口':['a',[['くち','','口=くち,出口=でぐち'],['こう','c','人口=じんこう=población=population',1]],'Después de otro kanji suena ぐち: 出口 でぐち, 入口 いりぐち.','After another kanji it sounds ぐち: 出口 でぐち, 入口 いりぐち.'],
+    '目':['a',[['め','','目=め'],['もく','c','目的=もくてき=objetivo=purpose',1]]],
+    '耳':['a',[['みみ','','耳=みみ']]],
+    '手':['c',[['て','s','手=て,手紙=てがみ'],['しゅ','c','歌手=かしゅ=cantante=singer']],'Ojo: 上手 じょうず y 下手 へた son especiales.','Careful: 上手 じょうず and 下手 へた are special.'],
+    '足':['a',[['あし','','足=あし'],['た','v','足りる=たりる=alcanzar (ser suficiente)=to be enough',1]]],
+    '上':['m',[['うえ','s','上=うえ'],['じょう','c','以上=いじょう=más de / eso es todo=or more / that is all'],['あ','v','上げる=あげる=subir / dar=to raise / to give'],['のぼ','v','上る=のぼる']],'Ojo: 上手 じょうず es especial.','Careful: 上手 じょうず is special.'],
+    '下':['m',[['した','s','下=した,靴下=くつした'],['か','c','地下鉄=ちかてつ'],['くだ','v','下さい=ください=por favor deme=please give me'],['さ','v','下がる=さがる=bajar=to go down']],'Ojo: 下手 へた es especial.','Careful: 下手 へた is special.'],
+    '中':['c',[['なか','s','中=なか,背中=せなか'],['ちゅう','c','中国=ちゅうごく=China=China']],'Con el significado "durante todo" suena じゅう: 一日中 いちにちじゅう.','Meaning "throughout" it sounds じゅう: 一日中 いちにちじゅう.'],
+    '外':['c',[['そと','s','外=そと'],['がい','c','外国=がいこく,外国人=がいこくじん']]],
+    '右':['a',[['みぎ','','右=みぎ']]],
+    '左':['a',[['ひだり','','左=ひだり']]],
+    '東':['c',[['ひがし','s','東=ひがし'],['とう','c','東京=とうきょう']]],
+    '西':['c',[['にし','s','西=にし'],['さい','c','関西=かんさい=Kansai (región)=Kansai (region)']]],
+    '南':['c',[['みなみ','s','南=みなみ'],['なん','c','南米=なんべい=Sudamérica=South America']]],
+    '北':['c',[['きた','s','北=きた'],['ほく','c','東北=とうほく=Tohoku (región)=Tohoku (region)']],'Antes de か se acorta: 北海道 ほっかいどう.','Before か it shortens: 北海道 ほっかいどう.'],
+    '山':['c',[['やま','s','山=やま'],['さん','c','富士山=ふじさん=monte Fuji=Mount Fuji']],'El さん de las montañas no es el さん de "señor".','The さん of mountains is not the さん of "Mr."'],
+    '川':['a',[['かわ','','川=かわ']],'Después de otro kanji suele sonar がわ: 小川 おがわ.','After another kanji it usually sounds がわ: 小川 おがわ.'],
+    '天':['a',[['てん','','天気=てんき,天ぷら=てんぷら']]],
+    '気':['a',[['き','','天気=てんき,元気=げんき,電気=でんき']]],
+    '雨':['a',[['あめ','','雨=あめ']]],
+    '空':['m',[['そら','s','空=そら'],['から','s','空=から'],['くう','c','空港=くうこう']],'Solo, 空 puede ser そら (cielo) o から (vacío): lo decide la frase.','Alone, 空 can be そら (sky) or から (empty): the sentence decides.'],
+    '花':['a',[['はな','','花=はな=flor=flower,花火=はなび'],['か','c','花瓶=かびん=florero=vase',1]]],
+    '白':['a',[['しろ','','白=しろ,白い=しろい=blanco=white,面白い=おもしろい'],['はく','c','白鳥=はくちょう=cisne=swan',1]]],
+    '大':['c',[['おお','s','大きい=おおきい'],['だい','c','大学=だいがく,大好き=だいすき'],['たい','c','大変=たいへん=difícil / terrible=tough / terrible',1]],'Ojo: 大人 おとな es especial.','Careful: 大人 おとな is special.'],
+    '小':['c',[['ちい','s','小さい=ちいさい'],['しょう','c','小学校=しょうがっこう=escuela primaria=elementary school']]],
+    '長':['c',[['なが','s','長い=ながい'],['ちょう','c','社長=しゃちょう=presidente de empresa=company president']]],
+    '高':['c',[['たか','s','高い=たかい'],['こう','c','高校=こうこう=colegio (secundaria alta)=high school']]],
+    '安':['a',[['やす','','安い=やすい'],['あん','c','安心=あんしん=tranquilidad=relief',1]]],
+    '新':['c',[['あたら','s','新しい=あたらしい'],['しん','c','新聞=しんぶん']]],
+    '古':['a',[['ふる','','古い=ふるい'],['こ','c','中古=ちゅうこ=usado (de segunda)=secondhand',1]]],
+    '多':['c',[['おお','s','多い=おおい'],['た','c','多分=たぶん']]],
+    '少':['c',[['すこ','s','少し=すこし'],['すく','s','少ない=すくない'],['しょう','c','少年=しょうねん=muchacho=boy',1]],'少し すこし (un poco) y 少ない すくない (pocos) comparten kanji pero no lectura: fijate en el hiragana.','少し すこし (a little) and 少ない すくない (few) share the kanji but not the reading: check the hiragana.'],
+    '本':['a',[['ほん','','本=ほん,日本=にほん']],'Contando cosas largas cambia: 一本 いっぽん, 三本 さんぼん.','Counting long things it changes: 一本 いっぽん, 三本 さんぼん.'],
+    '国':['c',[['くに','s','国=くに'],['こく','c','外国=がいこく']],'Después de otro kanji puede sonar ごく: 中国 ちゅうごく.','After another kanji it can sound ごく: 中国 ちゅうごく.'],
+    '語':['a',[['ご','','英語=えいご,日本語=にほんご']],'Nombre de idioma = país + 語: 中国語 ちゅうごくご.','Language name = country + 語: 中国語 ちゅうごくご.'],
+    '学':['a',[['がく','','大学=だいがく,学生=がくせい,学校=がっこう'],['まな','v','学ぶ=まなぶ=aprender=to learn',1]],'Antes de こ se acorta a がっ: 学校 がっこう.','Before こ it shortens to がっ: 学校 がっこう.'],
+    '校':['a',[['こう','','学校=がっこう,高校=こうこう=colegio (secundaria alta)=high school']]],
+    '生':['a',[['せい','','学生=がくせい,先生=せんせい'],['じょう','c','誕生日=たんじょうび=cumpleaños=birthday',1],['う','v','生まれる=うまれる=nacer=to be born',1]],'Es de los kanji con más lecturas del japonés, pero en el N5 casi siempre es せい.','It is one of the kanji with the most readings in Japanese, but at N5 it is almost always せい.'],
+    '電':['a',[['でん','','電車=でんしゃ,電話=でんわ,電気=でんき']]],
+    '車':['c',[['くるま','s','車=くるま'],['しゃ','c','電車=でんしゃ,自転車=じてんしゃ']]],
+    '駅':['a',[['えき','','駅=えき']]],
+    '道':['c',[['みち','s','道=みち'],['どう','c','道具=どうぐ']]],
+    '社':['a',[['しゃ','','会社=かいしゃ,社長=しゃちょう=presidente de empresa=company president']]],
+    '会':['c',[['あ','s','会う=あう'],['かい','c','会社=かいしゃ']]],
+    '店':['c',[['みせ','s','店=みせ'],['てん','c','喫茶店=きっさてん=cafetería=coffee shop']]],
+    '何':['c',[['なに','s','何=なに'],['なん','c','何時=なんじ,何人=なんにん']],'なん va antes de contadores (何時, 何人) y de です, の o で; なに en lo demás (何が, 何を).','なん goes before counters (何時, 何人) and before です, の or で; なに elsewhere (何が, 何を).'],
+    '見':['a',[['み','','見る=みる,見せる=みせる=mostrar=to show'],['けん','c','意見=いけん=opinión=opinion',1]]],
+    '聞':['c',[['き','s','聞く=きく'],['ぶん','c','新聞=しんぶん']]],
+    '言':['c',[['い','s','言う=いう'],['こと','s','言葉=ことば'],['げん','c','言語=げんご=lengua (idioma)=language',1]]],
+    '話':['c',[['はな','s','話す=はなす,話=はなし=historia / charla=story / talk'],['わ','c','電話=でんわ,会話=かいわ=conversación=conversation']]],
+    '読':['a',[['よ','','読む=よむ'],['どく','c','読書=どくしょ=lectura (hábito)=reading',1]]],
+    '書':['c',[['か','s','書く=かく'],['しょ','c','辞書=じしょ,図書館=としょかん']]],
+    '食':['c',[['た','s','食べる=たべる,食べ物=たべもの'],['しょく','c','食堂=しょくどう=comedor=dining hall']]],
+    '魚':['a',[['さかな','','魚=さかな'],['ぎょ','c','金魚=きんぎょ=pez de colores=goldfish',1]]],
+    '飲':['a',[['の','','飲む=のむ,飲み物=のみもの']]],
+    '買':['a',[['か','','買う=かう,買い物=かいもの']]],
+    '休':['a',[['やす','','休む=やすむ,休み=やすみ,夏休み=なつやすみ'],['きゅう','c','休日=きゅうじつ=día libre=day off',1]]],
+    '立':['a',[['た','','立つ=たつ'],['りつ','c','国立=こくりつ=nacional=national',1]]],
+    '出':['c',[['で','s','出る=でる,出口=でぐち'],['だ','s','出す=だす=sacar=to take out'],['しゅつ','c','出発=しゅっぱつ=salida=departure',1]],'出る でる (salir) y 出す だす (sacar) comparten kanji: fijate en el hiragana.','出る でる (to go out) and 出す だす (to take out) share the kanji: check the hiragana.'],
+    '入':['c',[['はい','s','入る=はいる'],['い','s','入れる=いれる=meter=to put in,入口=いりぐち'],['にゅう','c','入学=にゅうがく=entrar a la escuela=school entry',1]],'入る はいる (entrar) y 入れる いれる (meter) comparten kanji: fijate en el hiragana.','入る はいる (to enter) and 入れる いれる (to put in) share the kanji: check the hiragana.'],
+    '来':['c',[['く','s','来る=くる'],['らい','c','来週=らいしゅう,来年=らいねん=el año que viene=next year']],'来る cambia de lectura al conjugarse: 来ます きます, 来ない こない.','来る changes reading when conjugated: 来ます きます, 来ない こない.'],
+    '行':['c',[['い','s','行く=いく'],['こう','c','旅行=りょこう,銀行=ぎんこう']]]
+  };
+  /* palabras que se leen enteras: la lectura no sale de sus kanji */
+  var KANJI_SPECIAL=[
+    ['今日','きょう','hoy','today'],['明日','あした','mañana','tomorrow'],['昨日','きのう','ayer','yesterday'],
+    ['今年','ことし','este año','this year'],['今朝','けさ','esta mañana','this morning'],
+    ['一人','ひとり','una persona, solo','one person, alone'],['二人','ふたり','dos personas','two people'],
+    ['大人','おとな','adulto','adult'],['一日','ついたち','día 1 del mes','the 1st of the month'],
+    ['二十日','はつか','día 20 del mes','the 20th of the month'],['二十歳','はたち','veinte años de edad','twenty years old'],
+    ['時計','とけい','reloj','clock'],['上手','じょうず','hábil','skillful'],['下手','へた','torpe','unskillful'],
+    ['お母さん','おかあさん','mamá','mother'],['お父さん','おとうさん','papá','father'],
+    ['八百屋','やおや','verdulería','greengrocer'],['何処','どこ','dónde','where'],['息子','むすこ','hijo','son']
+  ];
+  var KR_POOL=null, KR_SPECIAL_BY=null;
+  function krPool(){ if(!KR_POOL){ KR_POOL={}; WORD_POOL.forEach(function(w){ var kf=kanjiForm(w); if(kf&&!KR_POOL[kf+'='+w.jp])KR_POOL[kf+'='+w.jp]=w; }); } return KR_POOL; }
+  function krSpecialOf(kf,jp){ if(!KR_SPECIAL_BY){ KR_SPECIAL_BY={}; KANJI_SPECIAL.forEach(function(s){ KR_SPECIAL_BY[s[0]+'='+s[1]]=s; }); }
+    return KR_SPECIAL_BY[kf+'='+kataToHira(jp||'')]||null; }
+  function krEx(tok){ var f=tok.split('='), w=krPool()[f[0]+'='+f[1]];
+    return {kf:f[0],jp:f[1],es:w?w.es:f[2],en:w?w.en:f[3],seen:!!(w&&(ensureWords().box[w.jp]||0)>0),pool:!!w}; }
+  /* lectura del kanji dentro de una palabra (sin okurigana), o null si no alinea */
+  function krReadIn(kf,jp,c){ var seg=alignKanji(kf,kataToHira(jp)); if(!seg)return null;
+    for(var i=0;i<seg.length;i++){ var x=seg[i]; if(x.k===c) return x.jp.slice(0,x.jp.length-(x.oku||'').length); } return null; }
+  function krExHTML(ex,c,rd){ var es=getLang()==='es', here=krReadIn(ex.kf,ex.jp,c);
+    return '<button class="kr-ex" data-kr-say="'+ex.jp+'"><span class="mincho kr-exw">'+rubyHTML(ex.kf,ex.jp)+'</span>'+
+      (here&&here!==rd?'<span class="kr-here">'+(es?'acá ':'here ')+here+'</span>':'')+
+      '<span class="kr-exm">'+tlEsc(es?(ex.es||ex.en||''):(ex.en||ex.es||''))+'</span></button>'; }
+  /* ejemplos: primero los que ya viste, después los del vocabulario de la app */
+  function krPick(str,n){ var xs=str.split(',').map(krEx);
+    xs.forEach(function(x,i){ x.i=i; }); xs.sort(function(a,b){ return (b.seen-a.seen)||(b.pool-a.pool)||(a.i-b.i); }); return xs.slice(0,n); }
+  var KR_TAG={a:['Una lectura principal','One main reading','Si lo ves en una palabra nueva, apostá por esta lectura.','If you see it in a new word, bet on this reading.'],
+    c:['Depende de cómo aparece','Depends on how it appears','Solo o con hiragana suele ir la lectura japonesa; junto a otros kanji, la china.','Alone or with hiragana it usually takes the Japanese reading; with other kanji, the Chinese one.'],
+    m:['Varias lecturas frecuentes','Several common readings','No hay una sola apuesta segura: cada palabra se aprende con su lectura.','There is no single safe bet: learn each word with its reading.']};
+  function krSpecialsOf(c){ return KANJI_SPECIAL.filter(function(s){ return s[0].indexOf(c)>=0; }); }
+  function kanjiReadHTML(c){ var e=KANJI_READ[c]; if(!e)return ''; var es=getLang()==='es', tg=KR_TAG[e[0]];
+    var h='<div class="kr kr-'+e[0]+'"><div class="kr-head"><span class="kr-lbl">'+(es?'Cómo se lee':'How to read it')+'</span><span class="kr-tag">'+(es?tg[0]:tg[1])+'</span></div>'+
+      '<div class="kr-hint">'+(es?tg[2]:tg[3])+'</div>';
+    var main=e[1].filter(function(r){ return !r[3]; }), also=e[1].filter(function(r){ return r[3]; });
+    main.forEach(function(r){ var role=KR_ROLE[r[1]], rl=role&&role[0]?(es?role[0]:role[1]):'';
+      h+='<div class="kr-row"><div class="kr-rh"><span class="kr-r">'+r[0]+'</span>'+(rl?'<span class="kr-role">'+rl+'</span>':'')+'</div>'+
+        '<div class="kr-exs">'+krPick(r[2],e[0]==='a'?3:2).map(function(x){ return krExHTML(x,c,r[0]); }).join('')+'</div></div>'; });
+    if(also.length) h+='<div class="kr-also">'+(es?'Menos común: ':'Less common: ')+also.map(function(r){ var x=krPick(r[2],1)[0];
+      return '<b>'+r[0]+'</b> '+(es?'en':'in')+' <span class="mincho" data-kr-say="'+x.jp+'">'+rubyHTML(x.kf,x.jp)+'</span>'; }).join(', ')+'</div>';
+    if(e[2]) h+='<div class="kr-note">'+tlEsc(es?e[2]:e[3])+'</div>';
+    var sp=krSpecialsOf(c);
+    if(sp.length) h+='<div class="kr-sp"><div class="kr-sp-lbl">'+(es?'Palabras especiales':'Special words')+'</div>'+
+      '<div class="kr-exs">'+sp.map(function(s){ return '<button class="kr-ex" data-kr-say="'+s[1]+'"><span class="mincho kr-exw">'+rubyHTML(s[0],s[1])+'</span><span class="kr-exm">'+tlEsc(es?s[2]:s[3])+'</span></button>'; }).join('')+'</div>'+
+      '<div class="kr-sp-why">'+(es?'Se leen enteras: la lectura no sale de sus kanji, se aprenden como palabra.':'Read as a whole: the reading does not come from the kanji, learn them as words.')+'</div></div>';
+    return h+'</div>'; }
+  /* línea corta para el panel Componentes: la lectura y, si hay palabra, cuál usa acá */
+  function kanjiReadMini(c,jp){ var e=KANJI_READ[c]; if(!e)return ''; var es=getLang()==='es';
+    var main=e[1].filter(function(r){ return !r[3]; }), kf=jp?KANJI_WORDS[jp]:null, here=kf?krReadIn(kf,jp,c):null, txt;
+    if(e[0]==='a') txt=(es?'Se lee ':'Read ')+'<b>'+main[0][0]+'</b>';
+    else txt=main.map(function(r){ var role=KR_ROLE[r[1]], rl=role&&role[0]?(es?role[0]:role[1]).toLowerCase():''; return '<b>'+r[0]+'</b>'+(rl?' <small>'+rl+'</small>':''); }).join(' · ');
+    var tg=KR_TAG[e[0]];
+    return '<div class="kr-mini kr-'+e[0]+'"><span class="kr-tag">'+(es?tg[0]:tg[1])+'</span> '+txt+
+      (here&&kf&&!krSpecialOf(kf,jp)&&(e[0]!=='a'||here!==main[0][0])?' <span class="kr-mini-here">'+(es?'En esta palabra: ':'In this word: ')+'<b>'+here+'</b></span>':'')+'</div>'; }
+  /* aviso de palabra especial (今日, 一人...): va arriba del desglose */
+  function krSpecialHTML(kf,jp){ var s=krSpecialOf(kf,jp); if(!s)return ''; var es=getLang()==='es', ks=Array.from(kf).filter(isKanjiChar);
+    return '<div class="kr-spword"><span class="kr-tag">'+(es?'Lectura especial':'Special reading')+'</span> <span class="mincho">'+kf+'</span> '+(es?'se lee ':'is read ')+'<b>'+s[1]+'</b> '+
+      (es?'entera: no sale de ':'as a whole: it does not come from ')+ks.map(function(k){ return '<span class="mincho">'+k+'</span>'; }).join(es?' ni de ':' or ')+(es?'. Se aprende como palabra.':'. Learn it as a word.')+'</div>'; }
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-kr-say]'); if(b){ e.stopPropagation(); speak(b.getAttribute('data-kr-say')); } });
+
+  function tallerReadHTML(o){ return (!o.piece&&KANJI_READ[o.g])?kanjiReadHTML(o.g):tallerExampleHTML(o); }
   function tallerExampleHTML(o){ if(o.piece) return ''; var w=tallerExample(o.g); if(!w) return '';
     var es=getLang()==='es';
     return '<div class="tl-ex">'+(es?'Lo vas a ver en':'You will see it in')+' <span class="mincho">'+rubySweepHTML(kanjiForm(w),w.jp)+'</span> · '+tlEsc(es?w.es:w.en)+'</div>'; }
@@ -11024,7 +11239,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     if(q.mode==='teach'){
       h+='<div class="rq-prompt teach-word"><div class="rq-kind">'+(o.piece?(es?'Pieza nueva':'New part'):(es?'Kanji nuevo':'New kanji'))+'</div>'+
         '<div class="tl-big mincho">'+o.g+'</div><div class="tl-kw">'+emo+tlEsc(kw)+'</div>'+
-        tallerRecipeHTML(o)+'</div>'+tallerStoryHTML(o,q)+tallerExampleHTML(o)+
+        tallerRecipeHTML(o)+'</div>'+tallerStoryHTML(o,q)+tallerReadHTML(o)+
         '<div class="d-actions"><button class="d-next" id="tlGot">'+(es?'Lo tengo →':'Got it →')+'</button></div>';
       readingInner.innerHTML=h; bindTaller(); return; }
     /* armado */
@@ -11042,7 +11257,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     } else {
       h+='<div class="rq-fb"><div class="rq-msg '+(q.ok?'ok':'no')+'">'+(q.ok?(q.hinted?(q.hintKind==='pos'?(es?'Armado, después de reacomodar':'Built, after rearranging'):(es?'Armado, con pista':'Built, with a hint')):(es?'¡Armado!':'Built!')):(es?'Era así':'It goes like this'))+'</div>';
       if(!q.ok) h+='<div class="tl-big mincho tl-big-sm">'+o.g+'</div>';
-      h+=tallerRecipeHTML(o)+'</div>'+tallerStoryHTML(o,q)+tallerExampleHTML(o)+
+      h+=tallerRecipeHTML(o)+'</div>'+tallerStoryHTML(o,q)+tallerReadHTML(o)+
          '<div class="d-actions"><button class="d-next" id="tlNext">'+t("Next →")+'</button></div>';
     }
     readingInner.innerHTML=h; bindTaller(); }
