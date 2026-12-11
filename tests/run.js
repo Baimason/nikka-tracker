@@ -102,6 +102,24 @@ async function fuzz(b, start, clicks) {
       state.exercises.taller={}; return out.slice(0,8); })()`);
     report('Taller: piezas dominadas antes del kanji; el puente después de dominar la forma', r); }
 
+  /* taller: un kanji cuya historia lo arma con dos piezas ya enseñadas no puede elegirse entero
+     (pasó con 舌 = 千 + 口 y 交 = 亠 + 父) */
+  { const r = fresh.ev(`(function(){ var out=[], before={};
+      TALLER.list.forEach(function(o){ if(o.lay==='solo'){ var refs={};
+          Array.from(o.s.es).forEach(function(c){ if(before[c] && c!==o.g) refs[c]=1; });
+          if(Object.keys(refs).length>=2) out.push(o.g+' es entero pero su historia lo arma con '+Object.keys(refs).join(''));
+        } else if(o.parts.length<2 && o.lay!=='solo') out.push(o.g+' tiene forma '+o.lay+' con menos de dos piezas');
+        before[o.g]=1; });
+      /* migración gateV 2: 寺 visto sin 寸 vuelve a nuevo, 時 (que lo usa) conserva su progreso */
+      var t=ensureTaller(); state.exercises.taller={}; t=ensureTaller(); t.gateV=1;
+      ['日','土','寺','時'].forEach(function(g){ t.seen[g]=today(); t.box[g]=3; });
+      migrateTallerGate(); t=ensureTaller();
+      if(t.seen['寺']) out.push('migración: 寺 sigue visto sin haber visto 寸');
+      if(!t.seen['時'] || t.box['時']!==3) out.push('migración: 時 perdió su progreso');
+      if(t.gateV!==2) out.push('migración: gateV no quedó en 2');
+      state.exercises.taller={}; return out.slice(0,8); })()`);
+    report('Taller: los kanji de dos piezas se arman, no se eligen enteros', r); }
+
   /* desglose recursivo: todo kanji del vocabulario se puede abrir sin errores y las piezas de COMP_SPLIT tienen nombre */
   { const r = fresh.ev(`(function(){ var out=[];
       Object.keys(COMP_SPLIT).forEach(function(g){ if(!compName(g)) out.push('sin nombre: '+g); Array.from(COMP_SPLIT[g]).forEach(function(c){ if(!compName(c)) out.push('pieza sin nombre: '+c+' en '+g); }); });

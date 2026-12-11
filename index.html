@@ -10324,7 +10324,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     ["言","p","decir","say","💬","solo",[],
       "Una boca abajo y rayas de palabras saliendo hacia arriba. Un globo de diálogo apilado.",
       "A mouth at the bottom with lines of words rising up. A stacked speech bubble.","E"],
-    ["舌","p","lengua","tongue","👅","solo",[],
+    ["舌","p","lengua","tongue","👅","tb",["千","口"],
       "Es 千 sobre 口: de la boca salen mil cosas porque la lengua no para. La lengua del que no sabe guardar secretos.",
       "It's 千 over 口: a thousand things come out of the mouth because the tongue never stops.","M"],
     ["話","k","hablar","talk","🗣️","lr",["言","舌"],
@@ -10372,7 +10372,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     ["父","k","padre","father","👨‍👧","solo",[],
       "Dos brazos cruzando dos palos en X: papá con el hacha cortando leña. O con el control, gritándole al juego.",
       "Two arms crossing two sticks in an X: dad chopping wood with an axe. Or holding the controller, yelling at the game.","E"],
-    ["交","p","cruce","cross","🔀","solo",[],
+    ["交","p","cruce","cross","🔀","tb",["亠","父"],
       "Un papá 父 con sombrero 亠 en un cruce de calles, dirigiendo el tráfico. Todos se cruzan y se intercambian.",
       "A dad 父 in a top hat 亠 at a crossroads, directing traffic. Everyone crosses and swaps places.","M"],
     ["校","k","escuela","school","🏫","lr",["木","交"],
@@ -10423,7 +10423,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     ["書","k","escribir","write","✍️","tb",["聿","日"],
       "El pincel encima del sol: escribís tanto que te dan las doce del día sobre la hoja. Tinta hasta el atardecer.",
       "The brush above the sun: you write so much the day passes over the page. Ink until sundown.","M"],
-    ["寺","p","templo","temple","🛕","solo",[],
+    ["寸","p","medida","measure","📏","solo",[],
+      "Una mano con un puntito en la muñeca: ahí se toma el pulso, a un dedo de distancia. Esa distancia era la medida, una pulgada japonesa.",
+      "A hand with a dot on the wrist: that is where you take the pulse, one finger away. That gap was the unit, a Japanese inch.","E"],
+    ["寺","p","templo","temple","🛕","tb",["土","寸"],
       "Tierra 土 arriba y una mano con regla 寸 abajo: el terreno medido con cuidado donde construyen el templo.",
       "Earth 土 on top and a hand with a ruler 寸 below: the carefully measured land where they build the temple.","M"],
     ["時","k","hora / tiempo","time / hour","⏰","lr",["日","寺"],
@@ -10846,10 +10849,16 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   /* Una sola vez: una ficha que se vio antes de existir la regla de piezas primero (o cuya
      receta cambió y ahora usa piezas nunca vistas, como 売 = 士 + 冖 + 儿) vuelve a nueva,
      para enseñarse otra vez cuando sus piezas estén dominadas. La historia propia se queda. */
-  function migrateTallerGate(){ var t=ensureTaller(); if((t.gateV||0)>=1)return false; var n=0;
-    TALLER.list.forEach(function(o){ if(!t.seen[o.g])return;
+  function migrateTallerGate(){ var t=ensureTaller(); if((t.gateV||0)>=2)return false; var n=0;
+    /* gateV 1: lo visto con alguna pieza nunca vista vuelve a nuevo (en cadena, una sola vez) */
+    if((t.gateV||0)<1) TALLER.list.forEach(function(o){ if(!t.seen[o.g])return;
       if(o.parts.some(function(p){ return !t.seen[p]; })){ delete t.seen[o.g]; delete t.box[o.g]; delete t.due[o.g]; delete t.leech[o.g]; n++; } });
-    t.gateV=1; return true; }
+    /* gateV 2: 舌, 交 y 寺 dejaron de ser piezas enteras y ahora se arman (寺 con la pieza nueva 寸).
+       Solo vuelve a nuevo el kanji cuyas piezas propias no se vieron; sin cadena, para no
+       borrar el progreso de 時, 待, 持 o 話, que usan esas piezas ya conocidas. */
+    if((t.gateV||0)<2){ var reset=TALLER.list.filter(function(o){ return t.seen[o.g] && o.parts.some(function(p){ return !t.seen[p]; }); });
+      reset.forEach(function(o){ delete t.seen[o.g]; delete t.box[o.g]; delete t.due[o.g]; delete t.leech[o.g]; n++; }); }
+    t.gateV=2; return true; }
   function migrateKanjiBridge(){ var k=ensureKanji(); if((k.bridgeV||0)>=1)return false;
     var n=0;
     Object.keys(k.box||{}).forEach(function(ch){ if((k.box[ch]||0)>0 && !((k.rd[ch]||0)>0)) k.rd[ch]=1; });
