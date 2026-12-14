@@ -225,6 +225,39 @@ async function fuzz(b, start, clicks) {
     if (due1 > due0) p.push('los kana vencidos crecieron de ' + due0 + ' a ' + due1 + ' en 8 días respondiendo bien');
     report('El kana se mantiene con práctica diaria', p.concat(b.errors)); }
 
+  /* 10b. frase ancla y contraste (sesión 2026-12-13) */
+  { const b = await ready(null); b.ev(MID_STATE); const p = [];
+    /* banco propio: cada palabra existe, un solo hueco, sin guiones largos y sin repetir la palabra */
+    const ok_sub = { 'き': 1, 'もつ': 1, 'さく': 1 };  /* aparecen dentro de おおきい, にもつ, さくら: no la delatan */
+    JSON.parse(b.ev(`JSON.stringify(WORD_ANCHOR_SRC)`)).forEach(l => { const f = l.split('|'), t = f[0];
+      if (f.length !== 3) p.push('formato: ' + l);
+      const a = t.indexOf('['), z = t.indexOf(']'); if (a < 0 || z < a || t.indexOf('[', a + 1) >= 0) { p.push('hueco: ' + t); return; }
+      const w = t.slice(a + 1, z); if (!b.ev(`!!WORD_KEYSET[${JSON.stringify(w)}]`)) p.push('no está en el pool: ' + w);
+      if (!ok_sub[w] && (t.slice(0, a) + t.slice(z + 1)).replace(/\s/g, '').includes(w)) p.push('la frase delata la palabra: ' + t);
+      if (/—/.test(l)) p.push('guion largo: ' + l); });
+    /* recuerdo escrito con pista: la frase con hueco aparece y la palabra no se ve antes de responder */
+    b.ev(`(function(){ var w=WORD_BY_JP['おきる']; ensureWords().box['おきる']=4; ensureWords().cue['おきる']=1; ensureWords().seen['あるく']=1;
+      bsess={done:0,correct:0,wrong:0,q:null}; bsess.q=makeTypeQ(w,false); renderBuild(); })()`);
+    const pre = b.d.getElementById('readingInner') || b.d.querySelector('#reading');
+    const html0 = b.ev(`readingInner.innerHTML`);
+    if (!/anc-gap/.test(html0)) p.push('la pista no muestra la frase con hueco');
+    if (b.ev(`readingInner.textContent`).includes('おきる')) p.push('la pista deja ver la palabra antes de responder');
+    /* falla escribiendo otra palabra real: contraste + frase completa */
+    b.ev(`buildAnswerType('aruku')`);
+    const html1 = b.ev(`readingInner.innerHTML`);
+    if (!/esa es otra palabra|that is another word/.test(html1) || !html1.includes('あるく')) p.push('no avisa que «aruku» es otra palabra');
+    if (!/anc-hit">おきる</.test(html1)) p.push('después de responder no aparece la frase ancla con la palabra');
+    /* el audio de la frase suena al tocar */
+    b.ev(`window.__said=''; var _sp=speak; speak=function(x){ window.__said=x; }; readingInner.querySelector('.anc-spk').click(); speak=_sp;`);
+    if (b.ev('window.__said') !== 'まいあさしちじにおきる') p.push('el botón de audio de la frase no dice la frase: ' + b.ev('window.__said'));
+    /* una falla sin palabra real: el mensaje de siempre */
+    b.ev(`bsess.q=makeTypeQ(WORD_BY_JP['おきる'],false); renderBuild(); buildAnswerType('zzqx')`);
+    if (/esa es otra palabra|that is another word/.test(b.ev(`readingInner.innerHTML`))) p.push('inventa un contraste con algo que no es palabra');
+    /* ficha de palabra nueva con su frase */
+    b.ev(`(function(){ startWords(); var i=WORD_POOL.findIndex(function(x){return x.jp==='あるく';}); rsess=wsess.wr||rsess; rsess.q={mode:'teach',target:i}; rsess.pool=WORD_POOL; renderReading(); })()`);
+    if (!/anc-hit">あるく</.test(b.ev(`readingInner.innerHTML`))) p.push('la ficha de palabra nueva no muestra la frase ancla');
+    report('Frase ancla como pista y contraste con la palabra confundida', p.concat(b.errors)); }
+
   /* 10. opcional: un respaldo real */
   if (process.env.NIKKA_SAVE) {
     const raw = fs.readFileSync(process.env.NIKKA_SAVE, 'utf8').trim();

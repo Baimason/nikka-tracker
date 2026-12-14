@@ -582,6 +582,15 @@
   .wm-lit{font-size:13px;color:var(--ink-soft);margin-top:6px;line-height:1.45}
   .bw-slots.cue .bw-slot.blank{color:var(--ink-faint)}
   .cue-note{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:4px;letter-spacing:.04em}
+  .anc{max-width:420px;margin:10px auto 0;padding:8px 12px;border-top:1px dashed var(--line);text-align:center}
+  .anc.anc-cue{border-top:0;margin-top:4px;padding-top:2px}
+  .anc-head{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+  .anc-s{font-size:20px;line-height:1.5}
+  .anc-gap{display:inline-block;min-width:2.4em;margin:0 2px;border-bottom:2px solid var(--shu);color:transparent;line-height:1.1}
+  .anc-hit{color:var(--shu);font-weight:700}
+  .anc-tr{font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.4}
+  .anc-tr.dim{color:var(--ink-faint);font-size:12px}
+  .anc-spk{background:none;border:0;color:var(--ink-soft);padding:0 0 0 8px;cursor:pointer;font-size:18px;vertical-align:middle}
   .fx-foot{font-size:11px;color:var(--ink-soft);margin:22px 0 6px;line-height:1.5;border-top:1px dashed var(--rule,#d8cfc0);padding-top:12px}
   .d-aim{font-size:12px;font-weight:700;color:var(--shu);margin-bottom:4px}
   .mastery-card h3{font-family: var(--display-font);font-weight:700;font-size:17px;margin:0}
@@ -6959,6 +6968,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
      su sonido). Delegado en el overlay: sirve para todos los motores que usan
      sentenceBreakdownHTML sin tocar cada uno. Con la frase pegada no hace nada. */
   if(readingInner) readingInner.addEventListener("click",function(e){
+    var as=e.target&&e.target.closest?e.target.closest(".anc-spk"):null;
+    if(as&&readingInner.contains(as)){ speak(as.getAttribute("data-say")||""); }
+  });
+  if(readingInner) readingInner.addEventListener("click",function(e){
     var bw=e.target&&e.target.closest?e.target.closest(".bd-sentence.split .bd-word"):null;
     if(!bw||!readingInner.contains(bw))return;
     speak(bw.getAttribute("data-say")||bw.textContent);
@@ -11492,7 +11505,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
         '<div class="rq-jp mincho'+(rsess.pool===PHRASES?' rq-jp-ph':'')+'">'+jpSweepHTML(it)+'</div>'+
         (rsess.pool===PHRASES&&it.parts&&it.parts.length>1?'<div class="tw-cut mincho">'+phraseCutHTML(it)+'</div>'+cutNoteHTML(es):'')+
         '<div class="tw-rom">'+it.romaji+'</div>'+
-        '<div class="rq-mean">'+em+(es?it.es:it.en)+'</div>'+(it.note?'<div class="rq-note">'+it.note+'</div>':'')+(rsess.pool===WORD_POOL?wordMorphHTML(it,{teach:true}):'')+'</div>'+
+        '<div class="rq-mean">'+em+(es?it.es:it.en)+'</div>'+(it.note?'<div class="rq-note">'+it.note+'</div>':'')+(rsess.pool===WORD_POOL?anchorFullHTML(it.jp,es)+wordMorphHTML(it,{teach:true}):'')+'</div>'+
         '<div class="d-actions"><button class="d-spk-word" id="rSpkW"><i class=ico-spk></i> <span>'+t("hear it")+'</span></button><button class="d-next" id="rGot">'+t("Got it →")+'</button></div>';
       bindReading(); return;
     }
@@ -11500,7 +11513,8 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     h+='<div class="rq-prompt">';
     if(q.mode==="read"){ h+='<div class="rq-kind">'+t("What does it mean?")+'</div><div class="rq-jp mincho">'+wordFormHTML(it)+'</div>'; }
     else if(q.mode==="listen"){ h+='<div class="rq-kind">'+t("Which one did you hear?")+'</div><button class="d-spk big" id="rSpk" aria-label="Play"><i class=ico-spk></i></button>'; }
-    else { h+='<div class="rq-kind">'+t("Which one in Japanese?")+'</div><div class="rq-mean">'+(es?it.es:it.en)+(getEmoji()&&it.emoji?' '+it.emoji:'')+'</div>'; }
+    else { h+='<div class="rq-kind">'+t("Which one in Japanese?")+'</div><div class="rq-mean">'+(es?it.es:it.en)+(getEmoji()&&it.emoji?' '+it.emoji:'')+'</div>';
+      if(pool===WORD_POOL && !q.answered && (q.retry || wordCue(it.jp)>0)) h+=anchorGapHTML(it.jp,es); }
     h+='</div>';
     h+='<div class="ropts">';
     q.opts.forEach(function(oi){
@@ -11529,6 +11543,9 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
       if(pool===WORD_POOL){
         if(q.retry) h+='<div class="d-typenote">'+(correct?(es?'Bien. Este repaso corto no cambia su nivel: mañana se mide de nuevo.':'Good. This quick review does not change its level: it gets measured again tomorrow.'):(es?'Todavía no. Mañana vuelve a aparecer.':'Not yet. It shows up again tomorrow.'))+'</div>';
         else if(q.mode==="recall"&&!correct&&q.retryQueued) h+='<div class="d-typenote">'+(es?'Vuelve en un ratito para que se te quede.':'It comes back in a bit so it sticks.')+'</div>';
+        if(!correct && q.mode!=="read" && pool[q.picked]){ var _pk=pool[q.picked];
+          h+='<div class="d-typenote dim">'+(es?'Elegiste ':'You picked ')+'<span class="mincho">'+tlEsc(_pk.jp)+'</span>: «'+tlEsc(es?_pk.es:_pk.en)+'».</div>'; }
+        if(q.mode==="recall"||!correct) h+=anchorFullHTML(it.jp,es);
         h+=wordMorphHTML(it,{missed:!correct});
       }
       h+=kanjiPartsHTML(it.jp);
@@ -11600,6 +11617,457 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
      word out of memory (real recall, not kana-to-romaji transcription). Box 3 keeps
      the kana on screen as the bridge step. Kana and audio come back as the reward. */
   var PRODUCE_RECALL_BOX_WORD=4;
+  /* Frase ancla (sesión 2026-12-13). Cada palabra tiene UNA frase corta y fija, siempre
+     la misma, para que palabra y frase se guarden juntas como un bloque. Sirve en dos
+     momentos: (1) como pista del recuerdo escrito y del reintento corto: la frase con un
+     hueco donde va la palabra, así el recuerdo se apoya en un contexto en vez de salir
+     del vacío; (2) después de responder (y en la ficha de palabra nueva), completa, con
+     la palabra resaltada y su audio. Proveedores en cadena: el banco propio de abajo
+     (frases escritas como ancla, en forma de diccionario, con vocabulario N5) manda;
+     si no hay, la frase más corta de PHRASES que use la palabra tal cual; y si solo
+     aparece conjugada, esa, con una nota. Sin frase, todo queda como antes.
+     Formato del banco: "frase con [palabra]|español|inglés". Las frases son originales,
+     nunca líneas de juegos. */
+  var WORD_ANCHOR_SRC=[
+    "ともだちの [おかあさん]は やさしい|La mamá de mi amigo es amable.|My friend's mom is kind.",
+    "ともだちの [おとうさん]は いしゃだ|El papá de mi amigo es médico.|My friend's dad is a doctor.",
+    "[あね]は ぎんこうで はたらいて いる|Mi hermana mayor trabaja en un banco.|My older sister works at a bank.",
+    "[いもうと]は まだ ななさいだ|Mi hermana menor tiene apenas siete años.|My little sister is only seven.",
+    "[おとうと]は ゲームが すきだ|A mi hermano menor le gustan los videojuegos.|My little brother likes video games.",
+    "[あに]は だいがくで べんきょうして いる|Mi hermano mayor estudia en la universidad.|My older brother studies at university.",
+    "ともだちの [おにいさん]は せが たかい|El hermano mayor de mi amigo es alto.|My friend's older brother is tall.",
+    "ともだちの [おねえさん]は うたが じょうずだ|La hermana mayor de mi amigo canta bien.|My friend's older sister sings well.",
+    "なつやすみに [かぞく]と うみへ いく|En las vacaciones de verano voy al mar con mi familia.|In summer vacation I go to the sea with my family.",
+    "[おじいさん]は まいあさ さんぽする|El abuelo sale a pasear todas las mañanas.|Grandpa goes for a walk every morning.",
+    "[おばあさん]は ねこと すんで いる|La abuela vive con un gato.|Grandma lives with a cat.",
+    "[おじさん]は おおさかに すんで いる|Mi tío vive en Osaka.|My uncle lives in Osaka.",
+    "[おばさん]が おかしを くれた|Mi tía me dio dulces.|My aunt gave me sweets.",
+    "せんせいの [おくさん]は やさしい|La esposa del profesor es amable.|The teacher's wife is kind.",
+    "[きょうだい]は なんにん いますか|¿Cuántos hermanos tenés?|How many siblings do you have?",
+    "[りょうしん]と いっしょに すむ|Vivo con mis padres.|I live with my parents.",
+    "こうえんで [おとこのこ]が あそんで いる|Un niño está jugando en el parque.|A boy is playing in the park.",
+    "[おんなのこ]が うたを うたって いる|Una niña está cantando una canción.|A girl is singing a song.",
+    "[おとな]は いくらですか|¿Cuánto cuesta para adultos?|How much is it for adults?",
+    "みちが わからなくて [おまわりさん]に きく|No sé el camino y le pregunto al policía.|I don't know the way, so I ask the police officer.",
+    "この クラスには [せいと]が にじゅうにん いる|En esta clase hay veinte alumnos.|There are twenty students in this class.",
+    "わたしの クラスには [りゅうがくせい]が いる|En mi clase hay estudiantes de intercambio.|There are exchange students in my class.",
+    "この まちには [がいこくじん]が おおい|En esta ciudad hay muchos extranjeros.|There are many foreigners in this town.",
+    "[じぶん]の へやを そうじする|Limpio mi propio cuarto.|I clean my own room.",
+    "[わたくし]は やまだと もうします|Me llamo Yamada (muy formal).|My name is Yamada (very formal).",
+    "[みなさん]、おはよう ございます|Buenos días a todos.|Good morning, everyone.",
+    "パーティーに [みんな]が きた|Vinieron todos a la fiesta.|Everyone came to the party.",
+    "[だれか] きて ください|¡Que venga alguien, por favor!|Somebody come, please!",
+    "あの かたは [どなた]ですか|¿Quién es esa persona?|Who is that person?",
+    "あの [おとこ]の ひとは だれ|¿Quién es ese hombre?|Who is that man?",
+    "あの [おんな]の ひとは せんせいだ|Esa mujer es profesora.|That woman is a teacher.",
+    "[あなた]の なまえは なんですか|¿Cómo te llamás?|What is your name?",
+    "たくさん あるいて [あし]が いたい|Caminé mucho y me duelen los pies.|I walked a lot and my feet hurt.",
+    "ねこの [め]は きいろい|Los ojos del gato son amarillos.|The cat's eyes are yellow.",
+    "いぬの [みみ]は おおきい|Las orejas del perro son grandes.|The dog's ears are big.",
+    "にわに きれいな [はな]が ある|En el jardín hay flores bonitas.|There are pretty flowers in the garden.",
+    "[くち]を あけて ください|Abrí la boca, por favor.|Open your mouth, please.",
+    "この [かみ]に なまえを かく|Escribo mi nombre en este papel.|I write my name on this paper.",
+    "あには [せ]が たかい|Mi hermano mayor es alto (de estatura).|My older brother is tall.",
+    "まいにち はしるのは [からだ]に いい|Correr todos los días es bueno para el cuerpo.|Running every day is good for your body.",
+    "わたしの すきな いろは [あか]だ|Mi color favorito es el rojo.|My favorite color is red.",
+    "バナナの いろは [きいろ]だ|El color de la banana es amarillo.|A banana's color is yellow.",
+    "はるの やまは [みどり]だ|En primavera las montañas son verdes.|In spring the mountains are green.",
+    "あの いぬは [ちゃいろ]だ|Ese perro es café.|That dog is brown.",
+    "[あお]は そらの いろだ|El azul es el color del cielo.|Blue is the color of the sky.",
+    "ゆきの いろは [しろ]だ|El color de la nieve es el blanco.|The color of snow is white.",
+    "わたしの くつは [くろ]だ|Mis zapatos son negros.|My shoes are black.",
+    "きょうは そらが [あおい]|Hoy el cielo está azul.|The sky is blue today.",
+    "この はなは [きいろい]|Esta flor es amarilla.|This flower is yellow.",
+    "あの ねこは [くろい]|Ese gato es negro.|That cat is black.",
+    "ふゆは やまが [しろい]|En invierno las montañas están blancas.|In winter the mountains are white.",
+    "[はる]に がっこうが はじまる|En primavera empieza la escuela.|School starts in spring.",
+    "[なつ]は うみで およぐ|En verano nado en el mar.|In summer I swim in the sea.",
+    "[あき]は すずしい|El otoño es fresco.|Autumn is cool.",
+    "[ふゆ]は ゆきが ふる|En invierno nieva.|It snows in winter.",
+    "やまの うえに [ゆき]が ある|Hay nieve en la cima de la montaña.|There is snow on top of the mountain.",
+    "まどを あけると [かぜ]が はいる|Al abrir la ventana entra el viento.|When I open the window, the wind comes in.",
+    "あしたは [はれ]だ|Mañana va a estar despejado.|Tomorrow will be sunny.",
+    "きょうは [くもり]だ|Hoy está nublado.|It's cloudy today.",
+    "きょうは いい [てんき]だ|Hoy hace buen tiempo.|The weather is nice today.",
+    "この [かわ]は きれいだ|Este río está limpio.|This river is clean.",
+    "かわに ながい [はし]が ある|Sobre el río hay un puente largo.|There is a long bridge over the river.",
+    "この [まち]は ひとが おおい|En esta ciudad hay mucha gente.|There are a lot of people in this town.",
+    "やまの なかに ちいさい [むら]が ある|En la montaña hay una aldea pequeña.|There is a small village in the mountains.",
+    "[にわ]に いぬが いる|Hay un perro en el jardín.|There is a dog in the garden.",
+    "こうえんに [いけ]が ある|En el parque hay un estanque.|There is a pond in the park.",
+    "にわに おおきい [き]が ある|En el jardín hay un árbol grande.|There is a big tree in the garden.",
+    "えきの [そば]に ぎんこうが ある|Cerca de la estación hay un banco.|There is a bank near the station.",
+    "えきの まえに たかい [たてもの]が ある|Frente a la estación hay un edificio alto.|There is a tall building in front of the station.",
+    "ははは [だいどころ]に いる|Mamá está en la cocina.|Mom is in the kitchen.",
+    "あつい [おふろ]が すきだ|Me gusta el baño (de tina) bien caliente.|I like a hot bath.",
+    "この [いす]に すわって ください|Sentate en esta silla, por favor.|Please sit on this chair.",
+    "でかける とき [かさ]を もって いく|Cuando salgo, llevo el paraguas.|When I go out, I take an umbrella.",
+    "なつは [ぼうし]を かぶる|En verano me pongo sombrero.|In summer I wear a hat.",
+    "[げんかん]で くつを ぬぐ|Me quito los zapatos en la entrada.|I take off my shoes at the entrance.",
+    "あたらしい [くつ]を かう|Compro zapatos nuevos.|I buy new shoes.",
+    "しろい [くつした]を はく|Me pongo medias blancas.|I put on white socks.",
+    "あたらしい [ふく]が ほしい|Quiero ropa nueva.|I want new clothes.",
+    "ほんを よむ とき [めがね]を かける|Me pongo los anteojos para leer.|I put on glasses when I read.",
+    "あねは あかい [スカート]を はく|Mi hermana se pone una falda roja.|My sister wears a red skirt.",
+    "くろい [ズボン]を はく|Me pongo pantalones negros.|I put on black pants.",
+    "しごとに しろい [ワイシャツ]を きる|Para el trabajo me pongo una camisa blanca.|I wear a white dress shirt to work.",
+    "あおい [シャツ]を きる|Me pongo una camisa azul.|I put on a blue shirt.",
+    "さむいから [セーター]を きる|Hace frío, así que me pongo un suéter.|It's cold, so I put on a sweater.",
+    "ふゆは [コート]を きる|En invierno me pongo abrigo.|In winter I wear a coat.",
+    "ちちは まいにち [ネクタイ]を する|Mi papá usa corbata todos los días.|My dad wears a tie every day.",
+    "へやに はいって [うわぎ]を ぬぐ|Entro al cuarto y me quito el saco.|I come into the room and take off my jacket.",
+    "ポケットに [ハンカチ]が ある|Tengo un pañuelo en el bolsillo.|I have a handkerchief in my pocket.",
+    "かぎを [ポケット]に いれる|Meto la llave en el bolsillo.|I put the key in my pocket.",
+    "いえの なかでは [スリッパ]を はく|Dentro de la casa uso pantuflas.|Inside the house I wear slippers.",
+    "まいあさ [ぎゅうにゅう]を のむ|Tomo leche todas las mañanas.|I drink milk every morning.",
+    "こどもは [おかし]が すきだ|A los niños les gustan los dulces.|Kids like sweets.",
+    "しちじに [ばんごはん]を たべる|Ceno a las siete.|I eat dinner at seven.",
+    "かぞくと [ゆうはん]を たべる|Ceno con mi familia.|I have dinner with my family.",
+    "すきな [たべもの]は なんですか|¿Cuál es tu comida favorita?|What is your favorite food?",
+    "つめたい [のみもの]が ほしい|Quiero una bebida fría.|I want a cold drink.",
+    "こうえんで [おべんとう]を たべる|Como el bentō en el parque.|I eat my bento in the park.",
+    "あさは [こうちゃ]を のむ|En la mañana tomo té negro.|I drink black tea in the morning.",
+    "コーヒーに [さとう]を いれる|Le echo azúcar al café.|I put sugar in my coffee.",
+    "スープに すこし [しお]を いれる|Le echo un poco de sal a la sopa.|I put a little salt in the soup.",
+    "さかなに [しょうゆ]を かける|Le echo salsa de soya al pescado.|I pour soy sauce on the fish.",
+    "パンに [バター]を つける|Le pongo mantequilla al pan.|I put butter on the bread.",
+    "だいどころで [カレー]を つくる|Hago curry en la cocina.|I make curry in the kitchen.",
+    "[やおや]で やさいを かう|Compro verduras en la verdulería.|I buy vegetables at the greengrocer.",
+    "[おさら]を あらう|Lavo los platos.|I wash the dishes.",
+    "[ちゃわん]に ごはんを いれる|Sirvo arroz en el tazón.|I put rice in the bowl.",
+    "[コップ]に みずを いれる|Echo agua en el vaso.|I pour water into the glass.",
+    "あたらしい [カップ]で コーヒーを のむ|Tomo café en la taza nueva.|I drink coffee from the new cup.",
+    "[スプーン]で スープを のむ|Tomo la sopa con cuchara.|I eat soup with a spoon.",
+    "[フォーク]で にくを たべる|Como la carne con tenedor.|I eat meat with a fork.",
+    "[ナイフ]で パンを きる|Corto el pan con cuchillo.|I cut the bread with a knife.",
+    "[はこ]の なかに ねこが いる|Hay un gato dentro de la caja.|There is a cat in the box.",
+    "[かびん]に はなを いれる|Pongo flores en el florero.|I put flowers in the vase.",
+    "[せっけん]で てを あらう|Me lavo las manos con jabón.|I wash my hands with soap.",
+    "さむいから [ストーブ]を つける|Hace frío, así que prendo la estufa.|It's cold, so I turn on the heater.",
+    "りょこうに [カメラ]を もって いく|Llevo la cámara al viaje.|I take my camera on the trip.",
+    "あには [ギター]が じょうずだ|Mi hermano mayor toca bien la guitarra.|My older brother is good at guitar.",
+    "あさ [ラジオ]を きく|En la mañana escucho la radio.|I listen to the radio in the morning.",
+    "まいあさ テレビで [ニュース]を みる|Todas las mañanas veo las noticias en la tele.|I watch the news on TV every morning.",
+    "たんじょうびを [カレンダー]に かく|Anoto el cumpleaños en el calendario.|I write the birthday on the calendar.",
+    "[テーブル]の うえに おさらが ある|Hay platos sobre la mesa.|There are plates on the table.",
+    "まいばん [ベッド]で ほんを よむ|Todas las noches leo en la cama.|I read in bed every night.",
+    "[ノート]に かんじを かく|Escribo kanji en el cuaderno.|I write kanji in my notebook.",
+    "まいにち [かんじ]を れんしゅうする|Practico kanji todos los días.|I practice kanji every day.",
+    "[えんぴつ]で なまえを かく|Escribo mi nombre con lápiz.|I write my name with a pencil.",
+    "[ボールペン]を かして ください|Prestame un lapicero, por favor.|Please lend me a ballpoint pen.",
+    "わからない ことばは [じしょ]を みる|Las palabras que no entiendo las busco en el diccionario.|For words I don't know, I look in the dictionary.",
+    "この [ことば]の いみが わからない|No entiendo el significado de esta palabra.|I don't understand what this word means.",
+    "この かんじの [いみ]は なんですか|¿Qué significa este kanji?|What does this kanji mean?",
+    "ちちは あさ [しんぶん]を よむ|Mi papá lee el periódico en la mañana.|My dad reads the newspaper in the morning.",
+    "はがきに [きって]を はる|Le pego una estampilla a la postal.|I stick a stamp on the postcard.",
+    "ともだちに [はがき]を かく|Le escribo una postal a un amigo.|I write a postcard to a friend.",
+    "[ふうとう]に てがみを いれる|Meto la carta en el sobre.|I put the letter in the envelope.",
+    "てがみを [ポスト]に いれる|Echo la carta en el buzón.|I put the letter in the mailbox.",
+    "この ほんは ひゃく [ページ] ある|Este libro tiene cien páginas.|This book has a hundred pages.",
+    "この [ボタン]を おすと でんきが つく|Si apretás este botón, se prende la luz.|If you press this button, the light comes on.",
+    "へやに おおきい [ほんだな]が ある|En el cuarto hay un librero grande.|There is a big bookshelf in the room.",
+    "[ろうか]を はしらないで ください|No corras por el pasillo, por favor.|Please don't run in the hallway.",
+    "がっこうの [もん]の まえで まつ|Espero frente al portón de la escuela.|I wait in front of the school gate.",
+    "えきの まえに [レストラン]が ある|Frente a la estación hay un restaurante.|There is a restaurant in front of the station.",
+    "[デパート]で ふくを かう|Compro ropa en la tienda por departamentos.|I buy clothes at the department store.",
+    "あには ちいさい [アパート]に すんで いる|Mi hermano mayor vive en un apartamento pequeño.|My older brother lives in a small apartment.",
+    "[としょかん]で ほんを かりる|Saco libros prestados en la biblioteca.|I borrow books at the library.",
+    "[ゆうびんきょく]で きってを かう|Compro estampillas en la oficina de correos.|I buy stamps at the post office.",
+    "みちが わからない とき [こうばん]で きく|Cuando no sé el camino, pregunto en el puesto de policía.|When I don't know the way, I ask at the police box.",
+    "[えいがかん]で えいがを みる|Veo una película en el cine.|I watch a movie at the movie theater.",
+    "[きっさてん]で コーヒーを のむ|Tomo café en la cafetería.|I drink coffee at the café.",
+    "がっこうの [しょくどう]で ひるごはんを たべる|Almuerzo en el comedor de la escuela.|I eat lunch in the school cafeteria.",
+    "[きょうしつ]に せいとが いる|Hay alumnos en el aula.|There are students in the classroom.",
+    "[たいしかん]は どこですか|¿Dónde está la embajada?|Where is the embassy?",
+    "つぎの [こうさてん]を みぎに まがる|Doblo a la derecha en el siguiente cruce.|I turn right at the next intersection.",
+    "あの [かど]に ぎんこうが ある|En esa esquina hay un banco.|There is a bank on that corner.",
+    "しずかな [ところ]で ほんを よむ|Leo en un lugar tranquilo.|I read in a quiet place.",
+    "かわの [むこう]に むらが ある|Al otro lado del río hay una aldea.|There is a village on the other side of the river.",
+    "[がいこく]へ いきたい|Quiero ir al extranjero.|I want to go abroad.",
+    "あなたの [くに]は どこですか|¿De qué país sos?|Which country are you from?",
+    "ちちの [かいしゃ]は えきの ちかくだ|La empresa de mi papá está cerca de la estación.|My dad's company is near the station.",
+    "いえの [ちかく]に こうえんが ある|Cerca de mi casa hay un parque.|There is a park near my house.",
+    "らいねん [だいがく]に はいる|El año que viene entro a la universidad.|Next year I start university.",
+    "がっこうで [えいご]を ならう|En la escuela aprendo inglés.|I learn English at school.",
+    "がっこうに [プール]が ある|La escuela tiene piscina.|The school has a pool.",
+    "いえで [ペット]を かいたい|Quiero tener una mascota en casa.|I want to keep a pet at home.",
+    "この こうえんには [どうぶつ]が おおい|En este parque hay muchos animales.|There are many animals in this park.",
+    "きょうは [そと]で あそぶ|Hoy juego afuera.|Today I play outside.",
+    "かばんの [なか]に ほんが ある|Dentro del bolso hay un libro.|There is a book inside the bag.",
+    "いえの [うしろ]に やまが ある|Detrás de la casa hay una montaña.|There is a mountain behind the house.",
+    "[となり]の ひとは しんせつだ|La persona de al lado es amable.|The person next door is kind.",
+    "えきの [まえ]で まつ|Espero frente a la estación.|I wait in front of the station.",
+    "ベッドの [よこ]に つくえが ある|Al lado de la cama hay un escritorio.|There is a desk beside the bed.",
+    "[つぎ]の えきで おりる|Me bajo en la siguiente estación.|I get off at the next station.",
+    "ぎんこうは えきの [みぎ]に ある|El banco está a la derecha de la estación.|The bank is to the right of the station.",
+    "ゆうびんきょくは ぎんこうの [ひだり]に ある|La oficina de correos está a la izquierda del banco.|The post office is to the left of the bank.",
+    "[ひがし]の そらが あかるい|El cielo del este está claro.|The eastern sky is bright.",
+    "[にし]の そらが あかい|El cielo del oeste está rojo.|The western sky is red.",
+    "なつは [みなみ]の しまに いく|En verano voy a una isla del sur.|In summer I go to a southern island.",
+    "[あさ]は コーヒーを のむ|En la mañana tomo café.|In the morning I drink coffee.",
+    "[ひる]に おべんとうを たべる|Al mediodía como el bentō.|At noon I eat my bento.",
+    "[ごご]から あめが ふる|Desde la tarde llueve.|It rains from the afternoon.",
+    "[よる]は はやく ねる|En la noche me duermo temprano.|At night I go to bed early.",
+    "きのうの [ばん]は さむかった|Anoche hizo frío.|Last night was cold.",
+    "[まいにち] にほんごを べんきょうする|Estudio japonés todos los días.|I study Japanese every day.",
+    "[まいあさ] しちじに おきる|Todas las mañanas me levanto a las siete.|I get up at seven every morning.",
+    "[まいばん] おふろに はいる|Todas las noches me meto a la tina.|I take a bath every night.",
+    "[まいしゅう] どようびに かいものに いく|Todas las semanas voy de compras el sábado.|Every week I go shopping on Saturday.",
+    "[まいつき] かぞくに てがみを かく|Cada mes le escribo una carta a mi familia.|Every month I write a letter to my family.",
+    "[まいとし] なつに うみへ いく|Cada año voy al mar en verano.|Every year I go to the sea in summer.",
+    "[かようび]に テストが ある|El martes hay examen.|There is a test on Tuesday.",
+    "[すいようび]に としょかんへ いく|El miércoles voy a la biblioteca.|On Wednesday I go to the library.",
+    "[もくようび]は しごとが はやく おわる|Los jueves el trabajo termina temprano.|On Thursdays work ends early.",
+    "[どようび]は がっこうが ない|Los sábados no hay escuela.|There's no school on Saturdays.",
+    "[あさって]は にちようびだ|Pasado mañana es domingo.|The day after tomorrow is Sunday.",
+    "[おととい] えいがを みた|Anteayer vi una película.|I saw a movie the day before yesterday.",
+    "[おととし] にほんへ いった|Hace dos años fui a Japón.|Two years ago I went to Japan.",
+    "[さらいねん] だいがくを でる|Dentro de dos años salgo de la universidad.|I graduate from university the year after next.",
+    "[けさ]は はやく おきた|Hoy en la mañana me levanté temprano.|I got up early this morning.",
+    "[こんばん]は カレーだ|Esta noche hay curry.|It's curry tonight.",
+    "[ゆうべ]は よく ねた|Anoche dormí bien.|I slept well last night.",
+    "[ゆうがた]に いえへ かえる|Vuelvo a casa al atardecer.|I go home in the evening.",
+    "[ごぜん] くじに えきで あう|Nos vemos en la estación a las nueve de la mañana.|We meet at the station at 9 a.m.",
+    "[きょねん] きょうとへ いった|El año pasado fui a Kioto.|Last year I went to Kyoto.",
+    "[ことし]は ゆきが おおい|Este año nieva mucho.|There's a lot of snow this year.",
+    "[らいねん] にほんへ いく|El año que viene voy a Japón.|Next year I'm going to Japan.",
+    "[せんげつ] あたらしい くるまを かった|El mes pasado compré un carro nuevo.|Last month I bought a new car.",
+    "[こんげつ]は いそがしい|Este mes estoy ocupado.|I'm busy this month.",
+    "[らいげつ] りょこうに いく|El mes que viene me voy de viaje.|Next month I'm going on a trip.",
+    "[せんしゅう] かぜを ひいた|La semana pasada me resfrié.|I caught a cold last week.",
+    "[こんしゅう]は テストが ある|Esta semana hay examen.|There's a test this week.",
+    "[らいしゅう] また あいましょう|Nos vemos de nuevo la semana que viene.|Let's meet again next week.",
+    "[ひとつき] にほんに いた|Estuve un mes en Japón.|I was in Japan for a month.",
+    "くじ [はん]に えきで あう|Nos vemos en la estación a las nueve y media.|We meet at the station at nine thirty.",
+    "あしたは がっこうが [やすみ]だ|Mañana no hay escuela (es día libre).|Tomorrow is a day off from school.",
+    "きょうは わたしの [たんじょうび]だ|Hoy es mi cumpleaños.|Today is my birthday.",
+    "[いちにち]に さんかい はを みがく|Me cepillo los dientes tres veces al día.|I brush my teeth three times a day.",
+    "[とし]は いくつですか|¿Cuántos años tenés?|How old are you?",
+    "あの みせは いい [もの]が おおい|Esa tienda tiene muchas cosas buenas.|That shop has a lot of good things.",
+    "さいふに [おかね]が ない|No tengo dinero en la billetera.|There's no money in my wallet.",
+    "この [うた]が すきだ|Me gusta esta canción.|I like this song.",
+    "こどもが いぬの [え]を かく|El niño dibuja un perro.|The child draws a picture of a dog.",
+    "あの ひとの [こえ]は きれいだ|La voz de esa persona es linda.|That person's voice is beautiful.",
+    "あした いえで [パーティー]を する|Mañana hago una fiesta en casa.|Tomorrow I'm having a party at home.",
+    "[じゅぎょう]は くじに はじまる|La clase empieza a las nueve.|Class starts at nine.",
+    "せんせいに [しつもん]を する|Le hago una pregunta al profesor.|I ask the teacher a question.",
+    "にほんごで [さくぶん]を かく|Escribo una redacción en japonés.|I write a composition in Japanese.",
+    "この [ぶんしょう]は ながい|Este texto es largo.|This text is long.",
+    "おじいさんの [はなし]は おもしろい|Las historias del abuelo son interesantes.|Grandpa's stories are interesting.",
+    "この [もんだい]は むずかしい|Este problema es difícil.|This problem is hard.",
+    "でんわの [ばんごう]を おしえて ください|Decime tu número de teléfono, por favor.|Please tell me your phone number.",
+    "パンを [はんぶん] たべた|Me comí la mitad del pan.|I ate half the bread.",
+    "にちようびに [せんたく]を する|Los domingos lavo la ropa.|I do the laundry on Sundays.",
+    "あねは らいげつ [けっこん]する|Mi hermana mayor se casa el mes que viene.|My older sister gets married next month.",
+    "ともだちと [いっしょ]に かえる|Vuelvo a casa junto con un amigo.|I go home together with a friend.",
+    "この ほんは [はじめ]が おもしろい|El principio de este libro es interesante.|The beginning of this book is interesting.",
+    "[はじめて] にほんに きた|Vine a Japón por primera vez.|I came to Japan for the first time.",
+    "[じどうしゃ]の かいしゃで はたらく|Trabajo en una empresa de automóviles.|I work at a car company.",
+    "わたしの [クラス]は にじゅうにんだ|Mi clase es de veinte personas.|My class has twenty people.",
+    "あには [スポーツ]が すきだ|A mi hermano mayor le gustan los deportes.|My older brother likes sports.",
+    "[おてあらい]は どこですか|¿Dónde está el baño?|Where is the restroom?",
+    "この えいがは [とても] おもしろい|Esta película es muy interesante.|This movie is very interesting.",
+    "ほんを [たくさん] よむ|Leo muchos libros.|I read a lot of books.",
+    "あしたは [たぶん] あめだ|Mañana probablemente llueva.|It will probably rain tomorrow.",
+    "[いつも] ねる まえに ほんを よむ|Siempre leo antes de dormir.|I always read before bed.",
+    "[ときどき] えいがを みる|A veces veo películas.|I sometimes watch movies.",
+    "[だんだん] さむく なる|Poco a poco va haciendo frío.|It's gradually getting colder.",
+    "いま [ちょうど] じゅうじだ|Ahora son las diez en punto.|It's exactly ten o'clock now.",
+    "[すぐに] かえります|Ya vuelvo, enseguida.|I'll be right back.",
+    "[ゆっくりと] はなして ください|Hablá despacio, por favor.|Please speak slowly.",
+    "[また] あした|Hasta mañana (otra vez mañana).|See you again tomorrow.",
+    "[なぜ] きのう こなかったの|¿Por qué no viniste ayer?|Why didn't you come yesterday?",
+    "コーヒーは [いかが]ですか|¿Qué tal un café?|How about some coffee?",
+    "りんごは [いくつ] ありますか|¿Cuántas manzanas hay?|How many apples are there?",
+    "きょうの しごとは [たいへん]だった|El trabajo de hoy fue pesado.|Today's work was tough.",
+    "えきに ひとが [おおぜい] いる|Hay muchísima gente en la estación.|There are crowds of people at the station.",
+    "この みちを [まっすぐ] いく|Sigo recto por este camino.|I go straight down this road.",
+    "[もういちど] いって ください|Repetilo una vez más, por favor.|Please say it once more.",
+    "この みせには [いろいろ]な ほんが ある|En esta tienda hay libros de todo tipo.|This shop has all kinds of books.",
+    "あねと [おなじ] がっこうに いく|Voy a la misma escuela que mi hermana.|I go to the same school as my sister.",
+    "この まちは ひとが [すくない]|En esta ciudad hay poca gente.|There are few people in this town.",
+    "よるの こうえんは [あぶない]|El parque de noche es peligroso.|The park is dangerous at night.",
+    "しちじに いえを [でる]|Salgo de casa a las siete.|I leave home at seven.",
+    "えきで でんしゃに [のる]|En la estación me subo al tren.|At the station I get on the train.",
+    "なつに やまに [のぼる]|En verano subo a la montaña.|In summer I climb the mountain.",
+    "おもい にもつを [もつ]|Cargo un equipaje pesado.|I carry heavy luggage.",
+    "えきで ともだちに [あう]|Me encuentro con un amigo en la estación.|I meet a friend at the station.",
+    "にちようびに ばんごはんを [つくる]|Los domingos hago la cena.|On Sundays I make dinner.",
+    "いぬが こうえんを [はしる]|El perro corre por el parque.|The dog runs through the park.",
+    "ちちは ぎんこうで [はたらく]|Mi papá trabaja en un banco.|My dad works at a bank.",
+    "とりが そらを [とぶ]|El pájaro vuela por el cielo.|The bird flies across the sky.",
+    "まいしゅう プールで [およぐ]|Todas las semanas nado en la piscina.|I swim in the pool every week.",
+    "みんな いすから [たつ]|Todos se levantan de las sillas.|Everyone stands up from their chairs.",
+    "まいにち ことばを [おぼえる]|Todos los días memorizo palabras.|I memorize words every day.",
+    "せんせいに にほんごを [ならう]|Aprendo japonés con el profesor.|I learn Japanese from the teacher.",
+    "さむいから まどを [しめる]|Hace frío, así que cierro la ventana.|It's cold, so I close the window.",
+    "くらいから でんきを [つける]|Está oscuro, así que prendo la luz.|It's dark, so I turn on the light.",
+    "えきで バスを [おりる]|Me bajo del bus en la estación.|I get off the bus at the station.",
+    "ぎんこうは くじに [あく]|El banco abre a las nueve.|The bank opens at nine.",
+    "あさ シャワーを [あびる]|En la mañana me doy una ducha.|I take a shower in the morning.",
+    "ねる まえに 「おやすみ」と [いう]|Antes de dormir digo «buenas noches».|Before bed I say \"good night\".",
+    "かばんに ほんを [いれる]|Meto el libro en el bolso.|I put the book in my bag.",
+    "パーティーで うたを [うたう]|Canto una canción en la fiesta.|I sing a song at the party.",
+    "あねの こどもが らいげつ [うまれる]|El bebé de mi hermana nace el mes que viene.|My sister's baby will be born next month.",
+    "あの みせは ふるい ほんを [うる]|Esa tienda vende libros viejos.|That shop sells old books.",
+    "エレベーターの ボタンを [おす]|Aprieto el botón del ascensor.|I press the elevator button.",
+    "じゅぎょうは さんじに [おわる]|La clase termina a las tres.|Class ends at three.",
+    "としょかんに ほんを [かえす]|Devuelvo el libro a la biblioteca.|I return the book to the library.",
+    "ははに でんわを [かける]|Llamo por teléfono a mi mamá.|I call my mom on the phone.",
+    "ともだちに かさを [かす]|Le presto el paraguas a un amigo.|I lend my umbrella to a friend.",
+    "きゅうに でんきが [きえる]|De repente se apaga la luz.|Suddenly the light goes out.",
+    "あしたは そらが [くもる]|Mañana se nubla el cielo.|Tomorrow the sky will cloud over.",
+    "せんせいの しつもんに [こたえる]|Respondo la pregunta del profesor.|I answer the teacher's question.",
+    "さいふが なくて [こまる]|No encuentro la billetera y estoy en apuros.|I can't find my wallet and I'm in trouble.",
+    "はるに さくらが [さく]|En primavera florecen los cerezos.|Cherry blossoms bloom in spring.",
+    "あめだから かさを [さす]|Está lloviendo, así que abro el paraguas.|It's raining, so I open my umbrella.",
+    "みずが ないと はなは [しぬ]|Sin agua, las flores se mueren.|Without water, flowers die.",
+    "みせは はちじに [しまる]|La tienda cierra a las ocho.|The shop closes at eight.",
+    "ちちは たばこを [すう]|Mi papá fuma.|My dad smokes.",
+    "らいねん おおさかに [すむ]|El año que viene me voy a vivir a Osaka.|Next year I'll live in Osaka.",
+    "ともだちに てがみを [だす]|Le mando una carta a un amigo.|I send a letter to a friend.",
+    "レストランで カレーを [たのむ]|Pido curry en el restaurante.|I order curry at the restaurant.",
+    "この こたえは [ちがう]|Esta respuesta está mal.|This answer is wrong.",
+    "でんしゃは くじに えきに [つく]|El tren llega a la estación a las nueve.|The train arrives at the station at nine.",
+    "らいねんから ぎんこうに [つとめる]|Desde el año que viene trabajo en un banco.|From next year I'll work at a bank.",
+    "にちようびは かぞくと [でかける]|Los domingos salgo con la familia.|On Sundays I go out with my family.",
+    "あには にほんごが [できる]|Mi hermano mayor sabe japonés.|My older brother can speak Japanese.",
+    "よるに ねこが [なく]|De noche el gato maúlla.|At night the cat meows.",
+    "みせの まえに ひとが [ならぶ]|La gente hace fila frente a la tienda.|People line up in front of the shop.",
+    "ほんだなに ほんを [ならべる]|Ordeno los libros en el librero.|I line up the books on the shelf.",
+    "あついから コートを [ぬぐ]|Hace calor, así que me quito el abrigo.|It's hot, so I take off my coat.",
+    "あたらしい くつを [はく]|Me pongo los zapatos nuevos.|I put on my new shoes.",
+    "えいがは しちじに [はじまる]|La película empieza a las siete.|The movie starts at seven.",
+    "まいばん ギターを [ひく]|Toco la guitarra todas las noches.|I play the guitar every night.",
+    "きょうは あめが [ふる]|Hoy llueve.|It rains today.",
+    "つぎの かどを みぎに [まがる]|Doblo a la derecha en la siguiente esquina.|I turn right at the next corner.",
+    "ねる まえに はを [みがく]|Me cepillo los dientes antes de dormir.|I brush my teeth before bed.",
+    "まいにち しゅくだいを [やる]|Hago la tarea todos los días.|I do my homework every day.",
+    "おおきい こえで いぬを [よぶ]|Llamo al perro en voz alta.|I call the dog in a loud voice.",
+    "せんせいに しゅくだいを [わたす]|Le entrego la tarea al profesor.|I hand the homework to the teacher.",
+    "あおに なったら みちを [わたる]|Cuando se pone en verde, cruzo la calle.|When it turns green, I cross the street.",
+    "としょかんで ほんを [コピーする]|Saco copias de un libro en la biblioteca.|I make copies of a book at the library.",
+    "ゆうがた こうえんを [さんぽする]|Al atardecer paseo por el parque.|In the evening I take a walk in the park.",
+    "にちようびに へやを [そうじする]|Los domingos limpio mi cuarto.|On Sundays I clean my room.",
+    "まいにち ギターを [れんしゅうする]|Practico guitarra todos los días.|I practice guitar every day.",
+    "この いぬは とても [おおきい]|Este perro es muy grande.|This dog is very big.",
+    "あねの かみは [ながい]|Mi hermana tiene el pelo largo.|My sister's hair is long.",
+    "この いすは [ひくい]|Esta silla es baja.|This chair is low.",
+    "きょうは てんきが [わるい]|Hoy el tiempo está feo.|The weather is bad today.",
+    "あの せんせいは [やさしい]|Ese profesor es amable.|That teacher is kind.",
+    "よるの まちは [にぎやか]だ|La ciudad de noche es animada.|The town is lively at night.",
+    "この みせは [ゆうめい]だ|Esta tienda es famosa.|This shop is famous.",
+    "ちかてつは [べんり]だ|El metro es práctico.|The subway is convenient.",
+    "わたしは さかなが [きらい]だ|No me gusta el pescado.|I don't like fish.",
+    "わたしは うたが [へた]だ|Soy malo para cantar.|I'm bad at singing.",
+    "あの ひとの ぼうしは [へん]だ|El sombrero de esa persona es raro.|That person's hat is strange.",
+    "この みちは [ほそい]|Este camino es angosto.|This road is narrow.",
+    "きょうは かぜが [つよい]|Hoy el viento es fuerte.|The wind is strong today.",
+    "となりの ねこは [かわいい]|El gato del vecino es lindo.|The neighbor's cat is cute.",
+    "わたしの くるまは [ふるい]|Mi carro es viejo.|My car is old.",
+    "ともだちとの りょこうは [たのしい]|Los viajes con amigos son divertidos.|Trips with friends are fun.",
+    "なつは とても [あつい]|El verano es muy caluroso.|Summer is very hot.",
+    "はるは [あたたかい]|La primavera es templada.|Spring is warm.",
+    "あきの よるは [すずしい]|Las noches de otoño son frescas.|Autumn nights are cool.",
+    "この みずは [つめたい]|Esta agua está fría.|This water is cold.",
+    "ふゆは ひが [みじかい]|En invierno los días son cortos.|In winter the days are short.",
+    "わたしの へやは [せまい]|Mi cuarto es estrecho.|My room is small.",
+    "この にもつは [かるい]|Este equipaje es liviano.|This luggage is light.",
+    "きょうは かぜが [よわい]|Hoy el viento está suave.|The wind is weak today.",
+    "おとうとの へやは [きたない]|El cuarto de mi hermano menor está sucio.|My little brother's room is dirty.",
+    "ちちは まいにち [いそがしい]|Mi papá está ocupado todos los días.|My dad is busy every day.",
+    "きょうは しごとが なくて [ひま]だ|Hoy no tengo trabajo y estoy libre.|I have no work today, so I'm free.",
+    "この ほんは [うすい]|Este libro es delgado.|This book is thin.",
+    "となりの いぬは [うるさい]|El perro del vecino es ruidoso.|The neighbor's dog is noisy.",
+    "[おおきな] こえで はなす|Hablo en voz alta.|I speak in a loud voice.",
+    "にわに [ちいさな] いけが ある|En el jardín hay un estanque pequeño.|There is a small pond in the garden.",
+    "この えいがは [つまらない]|Esta película es aburrida.|This movie is boring.",
+    "この きは とても [ふとい]|Este árbol es muy grueso.|This tree is very thick.",
+    "この コーヒーは [まずい]|Este café sabe feo.|This coffee tastes bad.",
+    "この テーブルは [まるい]|Esta mesa es redonda.|This table is round.",
+    "この おちゃは もう [ぬるい]|Este té ya está tibio.|This tea is already lukewarm.",
+    "となりの ひとは まだ [わかい]|La persona de al lado todavía es joven.|The person next door is still young.",
+    "あめの ひは [いや]だ|No me gustan los días de lluvia.|I hate rainy days.",
+    "かぞくは [たいせつ]だ|La familia es importante.|Family is important.",
+    "あねは りょうりが [じょうず]だ|Mi hermana cocina bien.|My sister is good at cooking.",
+    "この かばんは [じょうぶ]だ|Este bolso es resistente.|This bag is sturdy.",
+    "あには [りっぱ]な いしゃだ|Mi hermano mayor es un médico excelente.|My older brother is a fine doctor.",
+    "やめる まえに [セーブ]する|Guardo la partida antes de dejar de jugar.|I save before I quit.",
+    "たからばこから [アイテム]を とる|Saco un objeto del cofre.|I take an item from the chest.",
+    "[けん]で てきを たおす|Derroto al enemigo con la espada.|I defeat the enemy with my sword.",
+    "[ばくだん]で かべを こわす|Rompo la pared con una bomba.|I break the wall with a bomb.",
+    "[バクダン]で かべを こわす|Rompo la pared con una bomba.|I break the wall with a bomb.",
+    "[ゆみや]で とおくの てきを うつ|Le disparo al enemigo lejano con el arco.|I shoot the far-off enemy with my bow.",
+    "リンクは [オカリナ]を ふく|Link toca la ocarina.|Link plays the ocarina.",
+    "[マップ]を みて みちを さがす|Miro el mapa y busco el camino.|I look at the map and find the way.",
+    "[コンパス]で たからばこを さがす|Busco cofres con la brújula.|I look for chests with the compass.",
+    "[ハート]が ぜんぶ なくなった|Se me acabaron todos los corazones.|All my hearts are gone.",
+    "みせで [ルピー]を つかう|Gasto rupias en la tienda.|I spend rupees at the shop.",
+    "[たからばこ]を あける|Abro el cofre del tesoro.|I open the treasure chest.",
+    "[ダンジョン]の おくに ボスが いる|Al fondo de la mazmorra está el jefe.|The boss is deep inside the dungeon.",
+    "キャラクターの なまえを [きめる]|Decido el nombre del personaje.|I decide on the character's name.",
+    "ゆうべ へんな [ゆめ]を みた|Anoche tuve un sueño raro.|Last night I had a strange dream.",
+    "この [しま]は ちいさい|Esta isla es pequeña.|This island is small.",
+    "ノートに かんじを [うつす]|Copio los kanji en el cuaderno.|I copy the kanji into my notebook.",
+    "もりから [かいぶつ]が でて きた|Salió un monstruo del bosque.|A monster came out of the forest.",
+    "[てき]が たくさん いる|Hay muchos enemigos.|There are lots of enemies.",
+    "むらに [もどる]|Vuelvo a la aldea.|I go back to the village.",
+    "なくした かぎを [さがす]|Busco la llave que perdí.|I look for the key I lost.",
+    "かわに いしを [なげる]|Tiro una piedra al río.|I throw a stone into the river.",
+    "[ワープ]して むらに もどる|Me teletransporto y vuelvo a la aldea.|I warp back to the village.",
+    "みちに おおきな [あな]が ある|Hay un hoyo grande en el camino.|There is a big hole in the road.",
+    "ともだちから [メッセージ]が きた|Me llegó un mensaje de un amigo.|I got a message from a friend.",
+    "[がめん]が くらい|La pantalla está oscura.|The screen is dark.",
+    "もりに [フクロウ]が いる|Hay un búho en el bosque.|There is an owl in the forest.",
+    "[たて]で やを ふせぐ|Detengo las flechas con el escudo.|I block the arrows with my shield.",
+    "たてで やを [ふせぐ]|Detengo las flechas con el escudo.|I block the arrows with my shield.",
+    "[どうくつ]の なかは くらい|Dentro de la cueva está oscuro.|It's dark inside the cave.",
+    "ひとつ [おねがい]が ある|Tengo un favor que pedirte.|I have a favor to ask.",
+    "ながい ねむりから [めざめる]|Despierto de un largo sueño.|I awaken from a long sleep.",
+    "よるに なると [マモノ]が でる|De noche salen los monstruos.|Monsters come out at night.",
+    "まいあさ しちじに [おきる]|Todas las mañanas me despierto a las siete.|I wake up at seven every morning.",
+    "いえから えきまで [あるく]|Camino de mi casa a la estación.|I walk from home to the station."
+  ];
+  var _anchorIdx=null;
+  function anchorIdx(){ if(_anchorIdx)return _anchorIdx; var m={};
+    PHRASES.forEach(function(p){ if(!p.parts||p.parts.join('')!==p.jp)return;
+      p.parts.forEach(function(x,i){ var base=null, conj=false;
+        if(WORD_KEYSET[x]) base=x;
+        else { var d=null; try{ d=prepDictCore(x); }catch(e){} if(d&&d.base&&d.len===x.length&&WORD_KEYSET[d.base]){ base=d.base; conj=true; } }
+        if(!base)return;
+        var c={pre:p.parts.slice(0,i).join(''),form:x,post:p.parts.slice(i+1).join(''),es:p.es,en:p.en,conj:conj}, o=m[base];
+        if(!o || (o.conj&&!conj) || (o.conj===conj && p.jp.length<(o.pre+o.form+o.post).length)) m[base]=c; }); });
+    WORD_ANCHOR_SRC.forEach(function(line){ var f=line.split('|'), t=f[0], a=t.indexOf('['), b=t.indexOf(']'); if(a<0||b<a)return;
+      var form=t.slice(a+1,b); m[form]={pre:t.slice(0,a),form:form,post:t.slice(b+1),es:f[1],en:f[2],conj:false,own:true}; });
+    _anchorIdx=m; return m; }
+  function anchorFor(jp){ return anchorIdx()[jp]||null; }
+  function anchorSay(a){ return (a.pre+a.form+a.post).replace(/\s+/g,''); }
+  /* con hueco: pista antes de responder (nunca deja ver la palabra) */
+  function anchorGapHTML(jp,es){ var a=anchorFor(jp); if(!a)return '';
+    return '<div class="anc anc-cue"><div class="anc-s mincho">'+tlEsc(a.pre)+'<span class="anc-gap">＿＿</span>'+tlEsc(a.post)+'</div>'+
+      '<div class="anc-tr">'+tlEsc(es?a.es:a.en)+'</div>'+
+      (a.conj?'<div class="anc-tr dim">'+(es?'En la frase va conjugada; escribí la forma de diccionario.':'It is conjugated in the sentence; type the dictionary form.')+'</div>':'')+'</div>'; }
+  /* completa: después de responder y en la ficha de palabra nueva */
+  function anchorFullHTML(jp,es){ var a=anchorFor(jp); if(!a)return '';
+    return '<div class="anc"><div class="anc-head">'+(es?'En una frase':'In a sentence')+'</div>'+
+      '<div class="anc-s mincho">'+tlEsc(a.pre)+'<span class="anc-hit">'+tlEsc(a.form)+'</span>'+tlEsc(a.post)+
+      '<button class="anc-spk" data-say="'+tlEsc(anchorSay(a))+'" aria-label="Play"><i class=ico-spk></i></button></div>'+
+      '<div class="anc-tr">'+tlEsc(es?a.es:a.en)+'</div></div>'; }
+  /* Contraste: si lo que escribió es OTRA palabra real del pool, decírselo. Un fallo
+     así no es un olvido sino dos palabras compitiendo; separarlas ayuda más que
+     repetir la correcta. Prefiere palabras que ya vio. Solo se busca al fallar. */
+  function typedOtherWord(w,raw){ var r=(raw||'').trim(); if(!r)return null;
+    var kin=hasKanaInput(r), rl=r.toLowerCase().replace(/[^a-z]/g,''), seen=ensureWords().seen||{}, hit=null, hitSeen=false;
+    WORD_POOL.some(function(o){ if(o.jp===w.jp)return false; var ok=false;
+      if(kin) ok=(kanaFold(r)===kanaFold(o.jp));
+      else { var orl=(o.romaji||'').toLowerCase().replace(/[^a-z]/g,'');
+        if(orl===rl) ok=true;
+        else if(orl && Math.abs(orl.length-rl.length)<=2 && orl.charAt(0)===rl.charAt(0)){ var ch=wordChars(o.jp); if(ch.length&&ch.length===o.jp.length){ try{ ok=(matchRomajiWord(r,ch).res==='ok'); }catch(e){} } } }
+      if(!ok)return false; var sn=!!seen[o.jp]; if(!hit || (sn&&!hitSeen)){ hit=o; hitSeen=sn; } return hitSeen; });
+    return hit; }
+  function confusedNoteHTML(typed,o,es){
+    return '<div class="d-typenote dim">'+(es?'Escribiste':'You wrote')+' «'+tlEsc(typed)+'»: '+(es?'esa es otra palabra, ':'that is another word, ')+
+      '<span class="mincho">'+tlEsc(o.jp)+'</span>, «'+tlEsc(es?o.es:o.en)+'».</div>'; }
   /* Recuerdo con pista que se retira (cued recall). cue 0 = solo el significado;
      1 = casillas vacías (cuántos kana tiene); 2 = primera casilla llena + el resto
      vacías. Fallar el recuerdo sube un escalón de pista; acertar en un encuentro
@@ -11779,6 +12247,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
        palabra (vocabulario), y con el kana a la vista no se sabe cuál carácter se leyó mal.
        Antes cada fallo mandaba TODOS sus kana a 0: por eso し, ま o い se caían solos. */
     if(correct) q.chars.forEach(function(c){ srsMark(c.script,c.romaji,true); });
+    q.confused=(!correct)?typedOtherWord(q.word,raw):null;
     var _jp=q.word.jp;
     q.gated = (correct && !q.recall && (ensureWords().box[_jp]||0)===WORD_RECALL_GATE);
     q.cueGated=false;
@@ -11854,7 +12323,8 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
         q.chars.forEach(function(c){ h+='<span class="bw-slot fixed">'+c.ch+'</span>'; });
         h+='</div>';
       } else if(q.cue>0){
-        /* pista: cuántos kana tiene (y con cue 2, el primero) */
+        /* pista: la frase ancla con hueco, y cuántos kana tiene (con cue 2, el primero) */
+        h+=anchorGapHTML(w.jp,es);
         h+='<div class="bw-slots cue mincho">';
         q.chars.forEach(function(c,i){ h+=(q.cue>=2&&i===0)?'<span class="bw-slot fixed">'+c.ch+'</span>':'<span class="bw-slot blank">＿</span>'; });
         h+='</div>';
@@ -11879,9 +12349,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
         var clsT=(q.result==="wrong")?"no":"ok", headT=(q.result==="wrong")?t("It was"):t("Correct!");
         h+='<div class="rq-fb"><div class="msg '+clsT+'">'+headT+' <span class="rq-rom">'+w.romaji+'</span></div>';
         if(q.result!=="ok" && q.note) h+='<div class="d-typenote">'+q.note+'</div>';
-        if(q.result==="wrong" && q.typed) h+='<div class="d-typenote dim">'+(es?"Escribiste":"You wrote")+': «'+q.typed+'»</div>';
+        if(q.result==="wrong" && q.typed) h+=q.confused?confusedNoteHTML(q.typed,q.confused,es):'<div class="d-typenote dim">'+(es?"Escribiste":"You wrote")+': «'+tlEsc(q.typed)+'»</div>';
         if(q.gated) h+='<div class="d-typenote">'+(es?'Bien leída. Para marcarla como dominada falta recordarla a partir del significado.':'Well read. To mark it mastered you still need to recall it from its meaning.')+'</div>';
         h+=cueNoteHTML(q,es);
+        if(q.recall) h+=anchorFullHTML(w.jp,es);
         if(q.recall) h+=wordMorphHTML(WORD_BY_JP[w.jp]||w,{missed:q.result==='wrong'});
         h+='</div>';
         h+='<div class="d-actions"><button class="d-next" id="xNext">'+t("Next →")+'</button></div>';
