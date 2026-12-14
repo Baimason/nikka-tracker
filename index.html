@@ -2846,13 +2846,8 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     h+='<div class="d-sticky">';
     h+='<div class="d-head"><div class="d-head-l"><button class="d-close" id="dClose">✕ '+t("Close")+'</button>'+
        '<button class="d-gear" id="dGear" aria-label="'+(getLang()==="es"?"Ajustes":"Settings")+'">⚙</button></div>'+
-       '<div class="d-stats">'+
-       '<div class="d-stat"><div class="n">'+sess.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-       '<div class="d-stat wrong"><div class="n">'+sess.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-       '<div class="d-stat right"><div class="n">'+sess.correct+'</div><div class="l">'+t("Correct")+'</div></div>'+
-       '</div></div>';
-    h+='<div class="d-goal"><div class="lab"><span>'+t("Daily goal")+'</span><span>'+dt.done+(gtier>=0?' · '+t(TIER_LABEL[gtier]):'')+'</span></div>'+
-       '<div class="prog milestones"><i style="width:'+gpct+'%"></i>'+milestoneTicks(dt.done,"drill")+'</div></div>';
+       statsHTML(sess)+'</div>';
+    h+=wordsGoalHTML();
     h+='</div>';
 
     if(sess.mode==="teach"){ h+=teachHTML(); drillInner.innerHTML=h; bindDrill(); return; }
@@ -9511,10 +9506,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
       else { out+='<span class="pt-fix">'+ch+'</span>'; } }
     return out; }
   function launchPatternTeach(pid){ ptsess={mode:'teach',pid:pid,relearn:false}; renderPatternTeach(); readingEl.classList.remove('hidden'); }
-  function ptStatsHTML(){ var s=rsess||{done:0,wrong:0,correct:0};
-    return '<div class="d-stats"><div class="d-stat"><div class="n">'+s.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-      '<div class="d-stat wrong"><div class="n">'+s.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-      '<div class="d-stat right"><div class="n">'+s.correct+'</div><div class="l">'+t("Correct")+'</div></div></div>'; }
+  function ptStatsHTML(){ return statsHTML(rsess); }
   function ptHead(){ return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="rClose">✕ '+t('Close')+'</button>'+gearBtn()+'</div>'+ptStatsHTML()+'</div>'+wordsGoalHTML()+'</div>'; }
   /* parte pronunciable del molde: las piezas fijas, sin los huecos ｛...｝ */
   function moldSpoken(mold){ var out=''; for(var i=0;i<mold.length;i++){ var ch=mold.charAt(i); if(ch==='｛'){ i=mold.indexOf('｝',i); } else if(ch==='／'){ } else out+=ch; } return out; }
@@ -9992,6 +9984,22 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     var _ag=aimedGame(), _aim=_ag?('<div class="d-aim">🎯 '+gamePick(_ag.name)+'</div>'):(aimIsN5()?('<div class="d-aim">🎯 '+(getLang()==='es'?'Prueba N5':'N5 exam')+'</div>'):'');
     return '<div class="d-goal">'+_aim+'<div class="lab"><span>'+t("Daily practice")+'</span><span>'+reps+(gtier>=0?' \u00b7 '+t(TIER_LABEL[gtier]):'')+'</span></div>'+
       '<div class="prog milestones"><i style="width:'+gpct+'%"></i>'+milestoneTicks(reps,"words")+'</div></div>'; }
+  /* Contadores de la cabecera: dentro de una práctica (diaria, de lectura o personalizada)
+     muestran el total de la sesión, sumando todas las unidades que pasaron (kana, palabras,
+     taller, frases...), no solo la del ejercicio actual. Cada unidad es un objeto vivo con
+     done/wrong/correct; el director guarda la lista y suma. */
+  function sessDirector(){ return csess||dsess||wsess||null; }
+  function sessTotals(s,kind){ var d=sessDirector(), norm=function(o){ if(!o)return {done:0,wrong:0,correct:0};
+      if(o.boards!=null) return {done:(o.done||0)+(o.wrong||0),wrong:o.wrong||0,correct:o.done||0};
+      return {done:o.done||0,wrong:o.wrong||0,correct:o.correct||0}; };
+    if(!d) return norm(s);
+    if(!d.tally) d.tally=[]; if(s && d.tally.indexOf(s)<0) d.tally.push(s);
+    var tot={done:0,wrong:0,correct:0}; d.tally.forEach(function(o){ var n=norm(o); tot.done+=n.done; tot.wrong+=n.wrong; tot.correct+=n.correct; });
+    return tot; }
+  function statsHTML(s){ var v=sessTotals(s);
+    return '<div class="d-stats"><div class="d-stat"><div class="n">'+v.done+'</div><div class="l">'+t("Done")+'</div></div>'+
+      '<div class="d-stat wrong"><div class="n">'+v.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
+      '<div class="d-stat right"><div class="n">'+v.correct+'</div><div class="l">'+t("Correct")+'</div></div></div>'; }
   function wordsMix(){ var seen=ensureWords().seen||{}; var sb=buildWordPool().filter(function(w){return seen[w.jp];}).length; return { canBuild: sb>=4, buildProb: WORDS_BUILD_PROB }; }
   /* Kana dentro de la practica diaria de lectura:
      - si hay un peldano de kana sin cerrar DENTRO del nivel ya desbloqueado, se le dedica
@@ -10960,9 +10968,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     stampDay(); Persistence.save(state); renderTaller(); }
 
   function tallerHead(){ return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="tlClose">✕ '+t("Close")+'</button>'+gearBtn()+'</div>'+
-    '<div class="d-stats"><div class="d-stat"><div class="n">'+tsess.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-    '<div class="d-stat wrong"><div class="n">'+tsess.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-    '<div class="d-stat right"><div class="n">'+tsess.correct+'</div><div class="l">'+t("Correct")+'</div></div></div></div></div>'; }
+    statsHTML(tsess)+'</div>'+wordsGoalHTML()+'</div>'; }
 
   function tallerRecipeHTML(o){ if(!o.parts.length) return '';
     var h='<div class="tl-recipe">'; o.parts.forEach(function(p,i){ var po=TALLER.by[p], es=getLang()==='es';
@@ -11360,9 +11366,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     setTimeout(function(){speak(target.jp);},250); }
 
   function kanjiHead(){ return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="kClose">✕ '+t("Close")+'</button>'+gearBtn()+'</div>'+
-    '<div class="d-stats"><div class="d-stat"><div class="n">'+ksess.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-    '<div class="d-stat wrong"><div class="n">'+ksess.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-    '<div class="d-stat right"><div class="n">'+ksess.correct+'</div><div class="l">'+t("Correct")+'</div></div></div></div></div>'; }
+    statsHTML(ksess)+'</div>'+wordsGoalHTML()+'</div>'; }
 
     function renderKanji(){ var q=ksess.q,es=getLang()==="es",h=kanjiHead();
     if(q.mode==="concept"){
@@ -11480,9 +11484,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     var pool=rsess.pool,q=rsess.q,it=pool[q.target],es=getLang()==="es",h="";
     var head='<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="rClose">✕ '+t("Close")+'</button>'+
        '<button class="d-gear" id="rGear" aria-label="'+(getLang()==="es"?"Ajustes":"Settings")+'">⚙</button></div>'+
-       '<div class="d-stats"><div class="d-stat"><div class="n">'+rsess.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-       '<div class="d-stat wrong"><div class="n">'+rsess.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-       '<div class="d-stat right"><div class="n">'+rsess.correct+'</div><div class="l">'+t("Correct")+'</div></div></div></div>'+wordsGoalHTML()+'</div>';
+       statsHTML(rsess)+'</div>'+wordsGoalHTML()+'</div>';
     if(q.mode==="teach"){
       var em=(getEmoji()&&it.emoji)?'<span class="rq-emoji">'+it.emoji+'</span> ':'';
       readingInner.innerHTML=head+'<div class="rq-prompt teach-word">'+
@@ -11817,11 +11819,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   }
   function buildHeaderHTML(s){
     return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="xClose">✕ '+t("Close")+'</button>'+gearBtn()+'</div>'+
-      '<div class="d-stats">'+
-      '<div class="d-stat"><div class="n">'+s.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-      '<div class="d-stat wrong"><div class="n">'+s.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-      '<div class="d-stat right"><div class="n">'+s.correct+'</div><div class="l">'+t("Correct")+'</div></div>'+
-      '</div></div>'+wordsGoalHTML()+'</div>';
+      statsHTML(s)+'</div>'+wordsGoalHTML()+'</div>';
   }
   function cueNoteHTML(q,es){
     if(!q.recall||q.result==="alt")return '';
@@ -12006,13 +12004,8 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     return '<button class="'+base+(sel?" sel":"")+(bad?" bad":"")+'" data-col="'+col+'" data-idx="'+idx+'">'+lab+'</button>';
   }
   function renderMatch(){
-    var mWrong=msess.wrong||0, mDone=msess.done+mWrong;
     var h='<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="mClose">✕ '+t("Close")+'</button>'+gearBtn()+'</div>'+
-      '<div class="d-stats">'+
-      '<div class="d-stat"><div class="n">'+mDone+'</div><div class="l">'+t("Done")+'</div></div>'+
-      '<div class="d-stat wrong"><div class="n">'+mWrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-      '<div class="d-stat right"><div class="n">'+msess.done+'</div><div class="l">'+t("Correct")+'</div></div>'+
-      '</div></div>'+
+      statsHTML(msess)+'</div>'+
       '<div class="mt-sub">'+msess.done+' '+t("Pairs")+' · '+msess.boards+' '+t("Boards")+'</div>'+
       wordsGoalHTML()+'</div>';
     if(!msess.left){ h+='<div class="rq-prompt"><div class="rq-kind">'+t("Match")+'</div><div class="rq-mean">'+t("Learn a few characters first.")+'</div></div>'; readingInner.innerHTML=h; bindMatch(); return; }
@@ -12078,9 +12071,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   }
   function pbHeadHTML(){
     return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="rClose">✕ '+t("Close")+'</button>'+gearBtn()+'</div>'+
-      '<div class="d-stats"><div class="d-stat"><div class="n">'+rsess.done+'</div><div class="l">'+t("Done")+'</div></div>'+
-      '<div class="d-stat wrong"><div class="n">'+rsess.wrong+'</div><div class="l">'+t("Wrong")+'</div></div>'+
-      '<div class="d-stat right"><div class="n">'+rsess.correct+'</div><div class="l">'+t("Correct")+'</div></div></div></div>'+wordsGoalHTML()+'</div>';
+      statsHTML(rsess)+'</div>'+wordsGoalHTML()+'</div>';
   }
   function renderPhraseBuild(){
     var q=pbsess, es=getLang()==="es", p=q.phrase, h=pbHeadHTML();
@@ -13038,8 +13029,8 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   var prs=null;
   function prepHead(title){ var s=prs||{}; return '<div class="d-sticky"><div class="d-head"><div class="d-head-l"><button class="d-close" id="prClose">✕ '+t("Close")+'</button></div>'+
     (s.mode==='mock'?(s.stage!=='q'?'':'<div class="d-stats"><div class="d-stat"><div class="n">'+Math.min(s.mi+1,s.mq.length)+'/'+s.mq.length+'</div><div class="l">'+(getLang()==='es'?'Pregunta':'Question')+'</div></div></div>')
-      :'<div class="d-stats"><div class="d-stat"><div class="n">'+(s.done||0)+'</div><div class="l">'+t("Done")+'</div></div><div class="d-stat wrong"><div class="n">'+(s.wrong||0)+'</div><div class="l">'+t("Wrong")+'</div></div><div class="d-stat right"><div class="n">'+(s.correct||0)+'</div><div class="l">'+t("Correct")+'</div></div></div>')+
-    '</div></div>'; }
+      :statsHTML(prs))+
+    '</div>'+(s.mode==='mock'?'':wordsGoalHTML())+'</div>'; }
   function openPrepHub(){ prepStop(); prs={mode:'hub',done:0,correct:0,wrong:0,from:'hub'}; renderPrep(); readingEl.classList.remove('hidden'); }
   function prepClose(){ prepStop(); var from=prs&&prs.from; prs=null;
     if(from==='daily'&&wsess){ wordsEnd(); return; } if(from==='custom'&&csess){ customEnd(); return; }

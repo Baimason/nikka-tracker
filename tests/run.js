@@ -181,6 +181,25 @@ async function fuzz(b, start, clicks) {
       return out; })()`);
     report('Simulacro: preguntas válidas y guardables', r); }
 
+  /* cabecera de la práctica diaria: los contadores son de toda la sesión (no se reinician al
+     cambiar de ejercicio) y la barra del día aparece en todas las unidades, taller incluido */
+  { const b = await ready(null); b.ev(MID_STATE); const p = [], d = b.d, kinds = new Set();
+    b.ev('startDaily()'); let last = 0, swaps = 0, prevKind = '';
+    for (let n = 0; n < 700 && p.length < 5; n++) {
+      if (!b.ev('!!(dsess||wsess)')) { b.ev('startDaily()'); last = 0; prevKind = ''; continue; }
+      const ov = ['reading', 'drill'].map(id => d.getElementById(id)).filter(e => e && !e.classList.contains('hidden'))[0];
+      const st = ov && ov.querySelector('.d-stats .d-stat .n');
+      if (st) { const kind = b.ev('(tsess&&!tsess.q?"":"")+(sess&&!drillEl.classList.contains("hidden")?"kana":tsess&&tsess.q?"taller":"lectura")');
+        kinds.add(kind); if (prevKind && kind !== prevKind) swaps++; prevKind = kind;
+        const v = +st.textContent; if (v < last) p.push('Hechas bajó de ' + last + ' a ' + v + ' al pasar a ' + kind); last = v;
+        if (!ov.querySelector(".d-goal")) p.push("sin barra del día en " + kind + " (" + (ov.querySelector(".d-close")||{}).id + ")"); }
+      let c = []; if (ov) c = [...ov.querySelectorAll('button:not([disabled]), div[data-r], .tl-chip, .tl-slot')];
+      c = c.filter(x => x.style.display !== 'none' && !/d-close|tlClose|prClose|xClose|gear|tlStory|dpClose/.test(x.id + ' ' + x.className));
+      if (!c.length) { b.ev('startDaily()'); last = 0; continue; }
+      try { c[Math.floor(Math.random() * c.length)].click(); } catch (e) { p.push('click: ' + e.message); } }
+    if (swaps < 2) p.push('la prueba casi no cambió de ejercicio (' + [...kinds].join(', ') + ')');
+    report('Práctica diaria: contadores de toda la sesión y barra del día en cada ejercicio', p.concat(b.errors).slice(0, 8)); }
+
   /* 8. uso real simulado: clics al azar por toda la app con un usuario intermedio */
   { const b = await ready(null); b.ev(MID_STATE);
     await fuzz(b, 'startDaily()', 1500);
