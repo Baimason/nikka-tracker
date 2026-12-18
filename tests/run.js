@@ -246,16 +246,27 @@ async function fuzz(b, start, clicks) {
     b.ev(`buildAnswerType('aruku')`);
     const html1 = b.ev(`readingInner.innerHTML`);
     if (!/esa es otra palabra|that is another word/.test(html1) || !html1.includes('あるく')) p.push('no avisa que «aruku» es otra palabra');
-    if (!/anc-hit">おきる</.test(html1)) p.push('después de responder no aparece la frase ancla con la palabra');
-    /* el audio de la frase suena al tocar */
-    b.ev(`window.__said=''; var _sp=speak; speak=function(x){ window.__said=x; }; readingInner.querySelector('.anc-spk').click(); speak=_sp;`);
+    const hit1 = b.ev(`(readingInner.querySelector('.anc .bd-word.anc-hit .bd-w-text')||{}).textContent||''`);
+    if (hit1 !== 'おきる') p.push('después de responder no aparece la frase ancla con la palabra marcada (' + hit1 + ')');
+    const blocks1 = b.ev(`[].map.call(readingInner.querySelectorAll('.anc .bd-word .bd-w-text'),function(x){return x.textContent;}).join('|')`);
+    if (blocks1 !== 'まいあさ|しちじ|に|おきる') p.push('la frase ancla no va por bloques: ' + blocks1);
+    /* audio con barrido sobre la misma frase */
+    b.ev(`window.__said=''; window.__box=null; var _ss=speakSweep; speakSweep=function(x,c){ window.__said=x; window.__box=c; }; readingInner.querySelector('.anc-spk').click(); speakSweep=_ss;`);
     if (b.ev('window.__said') !== 'まいあさしちじにおきる') p.push('el botón de audio de la frase no dice la frase: ' + b.ev('window.__said'));
+    if (!b.ev(`!!(window.__box&&window.__box.classList.contains('bd-sentence'))`)) p.push('el audio de la frase no barre sobre sus bloques');
+    /* «Ver cada bloque» separa la frase sin re-renderizar y se recuerda en la siguiente */
+    b.ev(`readingInner.querySelector('.anc-break').click()`);
+    if (!b.ev(`readingInner.querySelector('.anc .bd-sentence').classList.contains('split')`)) p.push('«Ver cada bloque» no separa la frase ancla');
     /* una falla sin palabra real: el mensaje de siempre */
     b.ev(`bsess.q=makeTypeQ(WORD_BY_JP['おきる'],false); renderBuild(); buildAnswerType('zzqx')`);
     if (/esa es otra palabra|that is another word/.test(b.ev(`readingInner.innerHTML`))) p.push('inventa un contraste con algo que no es palabra');
     /* ficha de palabra nueva con su frase */
     b.ev(`(function(){ startWords(); var i=WORD_POOL.findIndex(function(x){return x.jp==='あるく';}); rsess=wsess.wr||rsess; rsess.q={mode:'teach',target:i}; rsess.pool=WORD_POOL; renderReading(); })()`);
-    if (!/anc-hit">あるく</.test(b.ev(`readingInner.innerHTML`))) p.push('la ficha de palabra nueva no muestra la frase ancla');
+    if (b.ev(`(readingInner.querySelector('.anc .bd-word.anc-hit .bd-w-text')||{}).textContent||''`) !== 'あるく') p.push('la ficha de palabra nueva no muestra la frase ancla');
+    if (!b.ev(`readingInner.querySelector('.anc .bd-sentence').classList.contains('split')`)) p.push('la frase siguiente no recuerda «Ver cada bloque»');
+    /* el corte del banco: cada bloque se reconoce (o lleva corte manual con /) */
+    const unk = JSON.parse(b.ev(`JSON.stringify(Object.keys(anchorIdx()).filter(function(k){ var a=anchorIdx()[k]; return a.own && a.words.some(function(w){ return !(WORD_BY_JP[w]||BLOCK_GLOSS[w]||CONJ_BY_JP[w]||/^[、。]$/.test(w)); }); }))`));
+    if (unk.length > 6) p.push('demasiadas frases del banco con bloques sin reconocer: ' + unk.join(', '));
     report('Frase ancla como pista y contraste con la palabra confundida', p.concat(b.errors)); }
 
   /* 10. opcional: un respaldo real */

@@ -588,9 +588,13 @@
   .anc-s{font-size:20px;line-height:1.5}
   .anc-gap{display:inline-block;min-width:2.4em;margin:0 2px;border-bottom:2px solid var(--shu);color:transparent;line-height:1.1}
   .anc-hit{color:var(--shu);font-weight:700}
+  .anc .bd-sentence{font-size:20px;line-height:1.5}
+  .anc .bd-w-text{color:var(--ink);font-size:20px}
+  .bd-word.anc-hit .bd-w-text{font-weight:700;border-bottom:2px solid var(--shu)}
+  .anc-acts{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .anc-acts .bw-toggle{margin:0}
   .anc-tr{font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.4}
   .anc-tr.dim{color:var(--ink-faint);font-size:12px}
-  .anc-spk{background:none;border:0;color:var(--ink-soft);padding:0 0 0 8px;cursor:pointer;font-size:18px;vertical-align:middle}
   .fx-foot{font-size:11px;color:var(--ink-soft);margin:22px 0 6px;line-height:1.5;border-top:1px dashed var(--rule,#d8cfc0);padding-top:12px}
   .d-aim{font-size:12px;font-weight:700;color:var(--shu);margin-bottom:4px}
   .mastery-card h3{font-family: var(--display-font);font-weight:700;font-size:17px;margin:0}
@@ -6969,7 +6973,11 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
      sentenceBreakdownHTML sin tocar cada uno. Con la frase pegada no hace nada. */
   if(readingInner) readingInner.addEventListener("click",function(e){
     var as=e.target&&e.target.closest?e.target.closest(".anc-spk"):null;
-    if(as&&readingInner.contains(as)){ speak(as.getAttribute("data-say")||""); }
+    if(as&&readingInner.contains(as)){ var box=as.closest(".anc"); speakSweep(as.getAttribute("data-say")||"", box?box.querySelector(".bd-sentence"):null); return; }
+    var ab=e.target&&e.target.closest?e.target.closest(".anc-break"):null;
+    if(ab&&readingInner.contains(ab)){ ancSplit=!ancSplit; var es=getLang()==="es";
+      ab.innerHTML=(ancSplit?'☑':'☐')+' '+(es?'Ver cada bloque':'See each block');
+      var bx=ab.closest(".anc"), se=bx?bx.querySelector(".bd-sentence"):null; if(se) se.classList.toggle("split",ancSplit); }
   });
   if(readingInner) readingInner.addEventListener("click",function(e){
     var bw=e.target&&e.target.closest?e.target.closest(".bd-sentence.split .bd-word"):null;
@@ -9420,10 +9428,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   /* Al tocar un bloque suelto, el TTS leería la partícula como se escribe (は "ha",
      へ "he"); como partícula suenan "wa" y "e". を ya la leen "o". */
   var BLOCK_SAY={'は':'わ','へ':'え','を':'お','では':'でわ','には':'にわ','とは':'とわ','へは':'えわ','からは':'からわ','までは':'までわ'};
-  function sentenceBreakdownHTML(words,es,split,teach){
+  function sentenceBreakdownHTML(words,es,split,teach,hit){
     var joined=words.join(''), sweepOn=!teach&&getSweep()&&isAllKana(joined);
     var h='<div class="bd-sentence'+(teach?' bd-teach':'')+(sweepOn?' sweepline':'')+(split?' split':'')+'">';
-    words.forEach(function(w){
+    words.forEach(function(w,wi){
       var gl=BLOCK_GLOSS[w], wd=WORD_BY_JP[w], cj=!wd&&!gl?CONJ_BY_JP[w]:null;
       var cap='';
       if(gl) cap=es?gl.es:gl.en;
@@ -9434,7 +9442,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
         for(var k=1;k<w.length;k++){ var a1=WORD_BY_JP[w.slice(0,k)], a2=WORD_BY_JP[w.slice(k)];
           if(a1&&a2){ cap=(es?a1.es:a1.en).split(' / ')[0]+' + '+(es?a2.es:a2.en).split(' / ')[0]; break; } } }
       var txt=sweepOn?moraSpansOnly(w):w;
-      h+='<span class="bd-word mincho'+(teach&&isFixedTok(w)?' fx':'')+'" data-say="'+(BLOCK_SAY[w]||w)+'"><span class="bd-w-text">'+txt+'</span>'+(cap?'<span class="bd-w-cap">'+cap+'</span>':'')+'</span>';
+      h+='<span class="bd-word mincho'+(teach&&isFixedTok(w)?' fx':'')+(wi===hit?' anc-hit':'')+'" data-say=""'+(BLOCK_SAY[w]||w)+'"><span class="bd-w-text">'+txt+'</span>'+(cap?'<span class="bd-w-cap">'+cap+'</span>':'')+'</span>';
     });
     h+='</div>';
     return h;
@@ -11632,15 +11640,15 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "ともだちの [おかあさん]は やさしい|La mamá de mi amigo es amable.|My friend's mom is kind.",
     "ともだちの [おとうさん]は いしゃだ|El papá de mi amigo es médico.|My friend's dad is a doctor.",
     "[あね]は ぎんこうで はたらいて いる|Mi hermana mayor trabaja en un banco.|My older sister works at a bank.",
-    "[いもうと]は まだ ななさいだ|Mi hermana menor tiene apenas siete años.|My little sister is only seven.",
+    "[いもうと]は まだ ちいさい|Mi hermana menor todavía es chiquita.|My little sister is still small.",
     "[おとうと]は ゲームが すきだ|A mi hermano menor le gustan los videojuegos.|My little brother likes video games.",
-    "[あに]は だいがくで べんきょうして いる|Mi hermano mayor estudia en la universidad.|My older brother studies at university.",
+    "[あに]は だいがくに いく|Mi hermano mayor va a la universidad.|My older brother goes to university.",
     "ともだちの [おにいさん]は せが たかい|El hermano mayor de mi amigo es alto.|My friend's older brother is tall.",
     "ともだちの [おねえさん]は うたが じょうずだ|La hermana mayor de mi amigo canta bien.|My friend's older sister sings well.",
     "なつやすみに [かぞく]と うみへ いく|En las vacaciones de verano voy al mar con mi familia.|In summer vacation I go to the sea with my family.",
     "[おじいさん]は まいあさ さんぽする|El abuelo sale a pasear todas las mañanas.|Grandpa goes for a walk every morning.",
     "[おばあさん]は ねこと すんで いる|La abuela vive con un gato.|Grandma lives with a cat.",
-    "[おじさん]は おおさかに すんで いる|Mi tío vive en Osaka.|My uncle lives in Osaka.",
+    "[おじさん]は うみの そばに すんで いる|Mi tío vive cerca del mar.|My uncle lives near the sea.",
     "[おばさん]が おかしを くれた|Mi tía me dio dulces.|My aunt gave me sweets.",
     "せんせいの [おくさん]は やさしい|La esposa del profesor es amable.|The teacher's wife is kind.",
     "[きょうだい]は なんにん いますか|¿Cuántos hermanos tenés?|How many siblings do you have?",
@@ -11648,15 +11656,15 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "こうえんで [おとこのこ]が あそんで いる|Un niño está jugando en el parque.|A boy is playing in the park.",
     "[おんなのこ]が うたを うたって いる|Una niña está cantando una canción.|A girl is singing a song.",
     "[おとな]は いくらですか|¿Cuánto cuesta para adultos?|How much is it for adults?",
-    "みちが わからなくて [おまわりさん]に きく|No sé el camino y le pregunto al policía.|I don't know the way, so I ask the police officer.",
-    "この クラスには [せいと]が にじゅうにん いる|En esta clase hay veinte alumnos.|There are twenty students in this class.",
+    "みちが わからない とき [おまわりさん]に きく|Cuando no sé el camino, le pregunto al policía.|When I don't know the way, I ask a police officer.",
+    "この クラスには [せいと]が たくさん いる|En esta clase hay muchos alumnos.|There are a lot of students in this class.",
     "わたしの クラスには [りゅうがくせい]が いる|En mi clase hay estudiantes de intercambio.|There are exchange students in my class.",
     "この まちには [がいこくじん]が おおい|En esta ciudad hay muchos extranjeros.|There are many foreigners in this town.",
     "[じぶん]の へやを そうじする|Limpio mi propio cuarto.|I clean my own room.",
-    "[わたくし]は やまだと もうします|Me llamo Yamada (muy formal).|My name is Yamada (very formal).",
-    "[みなさん]、おはよう ございます|Buenos días a todos.|Good morning, everyone.",
+    "[わたくし]が やります|Yo me encargo (muy formal).|I will do it (very formal).",
+    "[みなさん]、こんにちは|Hola a todos.|Hello, everyone.",
     "パーティーに [みんな]が きた|Vinieron todos a la fiesta.|Everyone came to the party.",
-    "[だれか] きて ください|¡Que venga alguien, por favor!|Somebody come, please!",
+    "[だれか] いますか|¿Hay alguien?|Is anyone there?",
     "あの かたは [どなた]ですか|¿Quién es esa persona?|Who is that person?",
     "あの [おとこ]の ひとは だれ|¿Quién es ese hombre?|Who is that man?",
     "あの [おんな]の ひとは せんせいだ|Esa mujer es profesora.|That woman is a teacher.",
@@ -11702,7 +11710,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "あつい [おふろ]が すきだ|Me gusta el baño (de tina) bien caliente.|I like a hot bath.",
     "この [いす]に すわって ください|Sentate en esta silla, por favor.|Please sit on this chair.",
     "でかける とき [かさ]を もって いく|Cuando salgo, llevo el paraguas.|When I go out, I take an umbrella.",
-    "なつは [ぼうし]を かぶる|En verano me pongo sombrero.|In summer I wear a hat.",
+    "あの [ぼうし]は たかい|Ese sombrero es caro.|That hat is expensive.",
     "[げんかん]で くつを ぬぐ|Me quito los zapatos en la entrada.|I take off my shoes at the entrance.",
     "あたらしい [くつ]を かう|Compro zapatos nuevos.|I buy new shoes.",
     "しろい [くつした]を はく|Me pongo medias blancas.|I put on white socks.",
@@ -11728,7 +11736,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "こうえんで [おべんとう]を たべる|Como el bentō en el parque.|I eat my bento in the park.",
     "あさは [こうちゃ]を のむ|En la mañana tomo té negro.|I drink black tea in the morning.",
     "コーヒーに [さとう]を いれる|Le echo azúcar al café.|I put sugar in my coffee.",
-    "スープに すこし [しお]を いれる|Le echo un poco de sal a la sopa.|I put a little salt in the soup.",
+    "にくに すこし [しお]を かける|Le echo un poco de sal a la carne.|I sprinkle a little salt on the meat.",
     "さかなに [しょうゆ]を かける|Le echo salsa de soya al pescado.|I pour soy sauce on the fish.",
     "パンに [バター]を つける|Le pongo mantequilla al pan.|I put butter on the bread.",
     "だいどころで [カレー]を つくる|Hago curry en la cocina.|I make curry in the kitchen.",
@@ -11737,7 +11745,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "[ちゃわん]に ごはんを いれる|Sirvo arroz en el tazón.|I put rice in the bowl.",
     "[コップ]に みずを いれる|Echo agua en el vaso.|I pour water into the glass.",
     "あたらしい [カップ]で コーヒーを のむ|Tomo café en la taza nueva.|I drink coffee from the new cup.",
-    "[スプーン]で スープを のむ|Tomo la sopa con cuchara.|I eat soup with a spoon.",
+    "[スプーン]で ごはんを たべる|Como el arroz con cuchara.|I eat rice with a spoon.",
     "[フォーク]で にくを たべる|Como la carne con tenedor.|I eat meat with a fork.",
     "[ナイフ]で パンを きる|Corto el pan con cuchillo.|I cut the bread with a knife.",
     "[はこ]の なかに ねこが いる|Hay un gato dentro de la caja.|There is a cat in the box.",
@@ -11773,7 +11781,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "あには ちいさい [アパート]に すんで いる|Mi hermano mayor vive en un apartamento pequeño.|My older brother lives in a small apartment.",
     "[としょかん]で ほんを かりる|Saco libros prestados en la biblioteca.|I borrow books at the library.",
     "[ゆうびんきょく]で きってを かう|Compro estampillas en la oficina de correos.|I buy stamps at the post office.",
-    "みちが わからない とき [こうばん]で きく|Cuando no sé el camino, pregunto en el puesto de policía.|When I don't know the way, I ask at the police box.",
+    "えきの まえに [こうばん]が ある|Frente a la estación hay un puesto de policía.|There is a police box in front of the station.",
     "[えいがかん]で えいがを みる|Veo una película en el cine.|I watch a movie at the movie theater.",
     "[きっさてん]で コーヒーを のむ|Tomo café en la cafetería.|I drink coffee at the café.",
     "がっこうの [しょくどう]で ひるごはんを たべる|Almuerzo en el comedor de la escuela.|I eat lunch in the school cafeteria.",
@@ -11790,12 +11798,12 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "らいねん [だいがく]に はいる|El año que viene entro a la universidad.|Next year I start university.",
     "がっこうで [えいご]を ならう|En la escuela aprendo inglés.|I learn English at school.",
     "がっこうに [プール]が ある|La escuela tiene piscina.|The school has a pool.",
-    "いえで [ペット]を かいたい|Quiero tener una mascota en casa.|I want to keep a pet at home.",
+    "いえで [ペット]を かって いる|Tengo una mascota en casa.|I keep a pet at home.",
     "この こうえんには [どうぶつ]が おおい|En este parque hay muchos animales.|There are many animals in this park.",
     "きょうは [そと]で あそぶ|Hoy juego afuera.|Today I play outside.",
     "かばんの [なか]に ほんが ある|Dentro del bolso hay un libro.|There is a book inside the bag.",
     "いえの [うしろ]に やまが ある|Detrás de la casa hay una montaña.|There is a mountain behind the house.",
-    "[となり]の ひとは しんせつだ|La persona de al lado es amable.|The person next door is kind.",
+    "[となり]の ひとは やさしい|La persona de al lado es amable.|The person next door is kind.",
     "えきの [まえ]で まつ|Espero frente a la estación.|I wait in front of the station.",
     "ベッドの [よこ]に つくえが ある|Al lado de la cama hay un escritorio.|There is a desk beside the bed.",
     "[つぎ]の えきで おりる|Me bajo en la siguiente estación.|I get off at the next station.",
@@ -11828,7 +11836,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "[ゆうべ]は よく ねた|Anoche dormí bien.|I slept well last night.",
     "[ゆうがた]に いえへ かえる|Vuelvo a casa al atardecer.|I go home in the evening.",
     "[ごぜん] くじに えきで あう|Nos vemos en la estación a las nueve de la mañana.|We meet at the station at 9 a.m.",
-    "[きょねん] きょうとへ いった|El año pasado fui a Kioto.|Last year I went to Kyoto.",
+    "[きょねん] がいこくへ いった|El año pasado fui al extranjero.|Last year I went abroad.",
     "[ことし]は ゆきが おおい|Este año nieva mucho.|There's a lot of snow this year.",
     "[らいねん] にほんへ いく|El año que viene voy a Japón.|Next year I'm going to Japan.",
     "[せんげつ] あたらしい くるまを かった|El mes pasado compré un carro nuevo.|Last month I bought a new car.",
@@ -11841,7 +11849,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "くじ [はん]に えきで あう|Nos vemos en la estación a las nueve y media.|We meet at the station at nine thirty.",
     "あしたは がっこうが [やすみ]だ|Mañana no hay escuela (es día libre).|Tomorrow is a day off from school.",
     "きょうは わたしの [たんじょうび]だ|Hoy es mi cumpleaños.|Today is my birthday.",
-    "[いちにち]に さんかい はを みがく|Me cepillo los dientes tres veces al día.|I brush my teeth three times a day.",
+    "[いちにち]に さんかい/ はを みがく|Me cepillo los dientes tres veces al día.|I brush my teeth three times a day.",
     "[とし]は いくつですか|¿Cuántos años tenés?|How old are you?",
     "あの みせは いい [もの]が おおい|Esa tienda tiene muchas cosas buenas.|That shop has a lot of good things.",
     "さいふに [おかね]が ない|No tengo dinero en la billetera.|There's no money in my wallet.",
@@ -11863,7 +11871,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "この ほんは [はじめ]が おもしろい|El principio de este libro es interesante.|The beginning of this book is interesting.",
     "[はじめて] にほんに きた|Vine a Japón por primera vez.|I came to Japan for the first time.",
     "[じどうしゃ]の かいしゃで はたらく|Trabajo en una empresa de automóviles.|I work at a car company.",
-    "わたしの [クラス]は にじゅうにんだ|Mi clase es de veinte personas.|My class has twenty people.",
+    "わたしの [クラス]は ひとが おおい|En mi clase hay mucha gente.|There are a lot of people in my class.",
     "あには [スポーツ]が すきだ|A mi hermano mayor le gustan los deportes.|My older brother likes sports.",
     "[おてあらい]は どこですか|¿Dónde está el baño?|Where is the restroom?",
     "この えいがは [とても] おもしろい|Esta película es muy interesante.|This movie is very interesting.",
@@ -11876,7 +11884,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "[すぐに] かえります|Ya vuelvo, enseguida.|I'll be right back.",
     "[ゆっくりと] はなして ください|Hablá despacio, por favor.|Please speak slowly.",
     "[また] あした|Hasta mañana (otra vez mañana).|See you again tomorrow.",
-    "[なぜ] きのう こなかったの|¿Por qué no viniste ayer?|Why didn't you come yesterday?",
+    "[なぜ] きのう こなかった/の|¿Por qué no viniste ayer?|Why didn't you come yesterday?",
     "コーヒーは [いかが]ですか|¿Qué tal un café?|How about some coffee?",
     "りんごは [いくつ] ありますか|¿Cuántas manzanas hay?|How many apples are there?",
     "きょうの しごとは [たいへん]だった|El trabajo de hoy fue pesado.|Today's work was tough.",
@@ -11905,7 +11913,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "えきで バスを [おりる]|Me bajo del bus en la estación.|I get off the bus at the station.",
     "ぎんこうは くじに [あく]|El banco abre a las nueve.|The bank opens at nine.",
     "あさ シャワーを [あびる]|En la mañana me doy una ducha.|I take a shower in the morning.",
-    "ねる まえに 「おやすみ」と [いう]|Antes de dormir digo «buenas noches».|Before bed I say \"good night\".",
+    "ともだちに ありがとうと [いう]|Le digo gracias a mi amigo.|I say thank you to my friend.",
     "かばんに ほんを [いれる]|Meto el libro en el bolso.|I put the book in my bag.",
     "パーティーで うたを [うたう]|Canto una canción en la fiesta.|I sing a song at the party.",
     "あねの こどもが らいげつ [うまれる]|El bebé de mi hermana nace el mes que viene.|My sister's baby will be born next month.",
@@ -11918,16 +11926,16 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "きゅうに でんきが [きえる]|De repente se apaga la luz.|Suddenly the light goes out.",
     "あしたは そらが [くもる]|Mañana se nubla el cielo.|Tomorrow the sky will cloud over.",
     "せんせいの しつもんに [こたえる]|Respondo la pregunta del profesor.|I answer the teacher's question.",
-    "さいふが なくて [こまる]|No encuentro la billetera y estoy en apuros.|I can't find my wallet and I'm in trouble.",
+    "さいふが なくて/ [こまる]|No encuentro la billetera y estoy en apuros.|I can't find my wallet and I'm in trouble.",
     "はるに さくらが [さく]|En primavera florecen los cerezos.|Cherry blossoms bloom in spring.",
     "あめだから かさを [さす]|Está lloviendo, así que abro el paraguas.|It's raining, so I open my umbrella.",
     "みずが ないと はなは [しぬ]|Sin agua, las flores se mueren.|Without water, flowers die.",
     "みせは はちじに [しまる]|La tienda cierra a las ocho.|The shop closes at eight.",
     "ちちは たばこを [すう]|Mi papá fuma.|My dad smokes.",
-    "らいねん おおさかに [すむ]|El año que viene me voy a vivir a Osaka.|Next year I'll live in Osaka.",
+    "らいねん ちいさな むらに [すむ]|El año que viene me voy a vivir a una aldea pequeña.|Next year I'll live in a small village.",
     "ともだちに てがみを [だす]|Le mando una carta a un amigo.|I send a letter to a friend.",
     "レストランで カレーを [たのむ]|Pido curry en el restaurante.|I order curry at the restaurant.",
-    "この こたえは [ちがう]|Esta respuesta está mal.|This answer is wrong.",
+    "それは [ちがう]|Eso no es así.|That's not right.",
     "でんしゃは くじに えきに [つく]|El tren llega a la estación a las nueve.|The train arrives at the station at nine.",
     "らいねんから ぎんこうに [つとめる]|Desde el año que viene trabajo en un banco.|From next year I'll work at a bank.",
     "にちようびは かぞくと [でかける]|Los domingos salgo con la familia.|On Sundays I go out with my family.",
@@ -11976,7 +11984,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "きょうは かぜが [よわい]|Hoy el viento está suave.|The wind is weak today.",
     "おとうとの へやは [きたない]|El cuarto de mi hermano menor está sucio.|My little brother's room is dirty.",
     "ちちは まいにち [いそがしい]|Mi papá está ocupado todos los días.|My dad is busy every day.",
-    "きょうは しごとが なくて [ひま]だ|Hoy no tengo trabajo y estoy libre.|I have no work today, so I'm free.",
+    "きょうは しごとが なくて/ [ひま]だ|Hoy no tengo trabajo y estoy libre.|I have no work today, so I'm free.",
     "この ほんは [うすい]|Este libro es delgado.|This book is thin.",
     "となりの いぬは [うるさい]|El perro del vecino es ruidoso.|The neighbor's dog is noisy.",
     "[おおきな] こえで はなす|Hablo en voz alta.|I speak in a loud voice.",
@@ -11997,7 +12005,7 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "[けん]で てきを たおす|Derroto al enemigo con la espada.|I defeat the enemy with my sword.",
     "[ばくだん]で かべを こわす|Rompo la pared con una bomba.|I break the wall with a bomb.",
     "[バクダン]で かべを こわす|Rompo la pared con una bomba.|I break the wall with a bomb.",
-    "[ゆみや]で とおくの てきを うつ|Le disparo al enemigo lejano con el arco.|I shoot the far-off enemy with my bow.",
+    "[ゆみや]で とおく/の てきを うつ|Le disparo al enemigo lejano con el arco.|I shoot the far-off enemy with my bow.",
     "リンクは [オカリナ]を ふく|Link toca la ocarina.|Link plays the ocarina.",
     "[マップ]を みて みちを さがす|Miro el mapa y busco el camino.|I look at the map and find the way.",
     "[コンパス]で たからばこを さがす|Busco cofres con la brújula.|I look for chests with the compass.",
@@ -12005,14 +12013,14 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
     "みせで [ルピー]を つかう|Gasto rupias en la tienda.|I spend rupees at the shop.",
     "[たからばこ]を あける|Abro el cofre del tesoro.|I open the treasure chest.",
     "[ダンジョン]の おくに ボスが いる|Al fondo de la mazmorra está el jefe.|The boss is deep inside the dungeon.",
-    "キャラクターの なまえを [きめる]|Decido el nombre del personaje.|I decide on the character's name.",
+    "あたらしい なまえを [きめる]|Decido un nombre nuevo.|I decide on a new name.",
     "ゆうべ へんな [ゆめ]を みた|Anoche tuve un sueño raro.|Last night I had a strange dream.",
     "この [しま]は ちいさい|Esta isla es pequeña.|This island is small.",
     "ノートに かんじを [うつす]|Copio los kanji en el cuaderno.|I copy the kanji into my notebook.",
-    "もりから [かいぶつ]が でて きた|Salió un monstruo del bosque.|A monster came out of the forest.",
+    "もりから [かいぶつ]が でて/ きた|Salió un monstruo del bosque.|A monster came out of the forest.",
     "[てき]が たくさん いる|Hay muchos enemigos.|There are lots of enemies.",
     "むらに [もどる]|Vuelvo a la aldea.|I go back to the village.",
-    "なくした かぎを [さがす]|Busco la llave que perdí.|I look for the key I lost.",
+    "なくした/ かぎを [さがす]|Busco la llave que perdí.|I look for the key I lost.",
     "かわに いしを [なげる]|Tiro una piedra al río.|I throw a stone into the river.",
     "[ワープ]して むらに もどる|Me teletransporto y vuelvo a la aldea.|I warp back to the village.",
     "みちに おおきな [あな]が ある|Hay un hoyo grande en el camino.|There is a big hole in the road.",
@@ -12035,11 +12043,39 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
         if(WORD_KEYSET[x]) base=x;
         else { var d=null; try{ d=prepDictCore(x); }catch(e){} if(d&&d.base&&d.len===x.length&&WORD_KEYSET[d.base]){ base=d.base; conj=true; } }
         if(!base)return;
-        var c={pre:p.parts.slice(0,i).join(''),form:x,post:p.parts.slice(i+1).join(''),es:p.es,en:p.en,conj:conj}, o=m[base];
+        var c={pre:p.parts.slice(0,i).join(''),form:x,post:p.parts.slice(i+1).join(''),es:p.es,en:p.en,conj:conj,words:p.parts.slice(),hit:i}, o=m[base];
         if(!o || (o.conj&&!conj) || (o.conj===conj && p.jp.length<(o.pre+o.form+o.post).length)) m[base]=c; }); });
     WORD_ANCHOR_SRC.forEach(function(line){ var f=line.split('|'), t=f[0], a=t.indexOf('['), b=t.indexOf(']'); if(a<0||b<a)return;
-      var form=t.slice(a+1,b); m[form]={pre:t.slice(0,a),form:form,post:t.slice(b+1),es:f[1],en:f[2],conj:false,own:true}; });
+      var form=t.slice(a+1,b), pw=anchorTokens(t.slice(0,a)), qw=anchorTokens(t.slice(b+1));
+      m[form]={pre:t.slice(0,a).replace(/\//g,''),form:form,post:t.slice(b+1).replace(/\//g,''),es:f[1],en:f[2],conj:false,own:true,words:pw.concat([form],qw),hit:pw.length}; });
     _anchorIdx=m; return m; }
+  /* Parte una frase del banco en bloques como los de PHRASES (palabra / partícula /
+     forma conjugada), para el desglose «Ver cada bloque». Cada tramo entre espacios
+     se corta con programación dinámica: gana el corte con menos letras sin
+     reconocer y, a igualdad, con menos bloques (o sea, las palabras más largas).
+     Una forma conjugada se reconoce si deinflect llega a una palabra del pool, y se
+     anota en CONJ_BY_JP para que el desglose muestre «trabajar (forma て)». */
+  /* costo de un bloque: palabra o pieza gramatical 1, signo 1, forma conjugada 3 (deinflect
+     es permisivo: ねこの o へやに parecen conjugaciones, y palabra + partícula sale más barato),
+     0 = no se reconoce. En el banco, una / dentro de un tramo fija el corte a mano (なくて/) */
+  function anchorTokCost(t){ if(WORD_BY_JP[t]||BLOCK_GLOSS[t]||/^[、。「」？！…]+$/.test(t))return t.length===1?1.2:1; /* una letra suelta, apenas más cara: ねこ|と antes que ね|こと */
+    /* palabra + partícula pegadas (ねこの, えきで) no son una conjugación: que las parta el corte */
+    for(var k=1;k<=2&&k<t.length;k++){ if(BLOCK_GLOSS[t.slice(-k)]&&WORD_BY_JP[t.slice(0,-k)])return 0; }
+    if(CONJ_BY_JP[t])return 1.5; /* ya vista en PHRASES: confiable */
+    if(t.length<2)return 0; var d=null; try{ d=deinflectMasu(t)||deinflectPlain(t); }catch(e){}
+    if(d&&d.base&&WORD_BY_JP[d.base]){ if(!CONJ_BY_JP[t])CONJ_BY_JP[t]=d; return 2.4; } return 0; }
+  function anchorTokens(str){ var out=[];
+    String(str||'').split(/\s+/).forEach(function(ch){ if(!ch)return;
+      if(ch.indexOf('/')>=0){ ch.split('/').forEach(function(x){ if(x){ anchorTokCost(x); out.push({s:x,ok:1,ch:ch}); } }); return; }
+      var n=ch.length, best=[{c:0,t:[]}];
+      for(var j=1;j<=n;j++){ var bj=null;
+        for(var i=0;i<j;i++){ var bi=best[i]; if(!bi)continue; var piece=ch.slice(i,j), k=anchorTokCost(piece), ok=k?1:0, c=bi.c+(k||10*piece.length+1);
+          if(!bj||c<=bj.c) bj={c:c,t:bi.t.concat([{s:piece,ok:ok}])}; }
+        best[j]=bj; }
+      /* tramos sin reconocer seguidos se juntan en un solo bloque */
+      best[n].t.forEach(function(x){ if(!x.ok&&out.length&&out[out.length-1].ok===0&&out[out.length-1].ch===ch) out[out.length-1].s+=x.s; else out.push({s:x.s,ok:x.ok,ch:ch}); }); });
+    return out.map(function(x){ return x.s; }); }
+  var ancSplit=false; /* «Ver cada bloque» en la frase ancla: se recuerda durante la sesión */
   function anchorFor(jp){ return anchorIdx()[jp]||null; }
   function anchorSay(a){ return (a.pre+a.form+a.post).replace(/\s+/g,''); }
   /* con hueco: pista antes de responder (nunca deja ver la palabra) */
@@ -12050,9 +12086,10 @@ n:{en:"ん looks just like a handwritten lowercase n.",es:"ん es igualita a una
   /* completa: después de responder y en la ficha de palabra nueva */
   function anchorFullHTML(jp,es){ var a=anchorFor(jp); if(!a)return '';
     return '<div class="anc"><div class="anc-head">'+(es?'En una frase':'In a sentence')+'</div>'+
-      '<div class="anc-s mincho">'+tlEsc(a.pre)+'<span class="anc-hit">'+tlEsc(a.form)+'</span>'+tlEsc(a.post)+
-      '<button class="anc-spk" data-say="'+tlEsc(anchorSay(a))+'" aria-label="Play"><i class=ico-spk></i></button></div>'+
-      '<div class="anc-tr">'+tlEsc(es?a.es:a.en)+'</div></div>'; }
+      sentenceBreakdownHTML(a.words,es,ancSplit,false,a.hit)+
+      '<div class="anc-tr">'+tlEsc(es?a.es:a.en)+'</div>'+
+      '<div class="anc-acts"><button class="d-spk-word anc-spk" data-say="'+tlEsc(anchorSay(a))+'"><i class=ico-spk></i> <span>'+t("hear it")+'</span></button>'+
+      '<button class="bw-toggle anc-break">'+(ancSplit?'☑':'☐')+' '+(es?'Ver cada bloque':'See each block')+'</button></div></div>'; }
   /* Contraste: si lo que escribió es OTRA palabra real del pool, decírselo. Un fallo
      así no es un olvido sino dos palabras compitiendo; separarlas ayuda más que
      repetir la correcta. Prefiere palabras que ya vio. Solo se busca al fallar. */
